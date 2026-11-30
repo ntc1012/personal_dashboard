@@ -388,7 +388,16 @@ export default function VaultPanel({ snapshot, onSave, onBatch, notify }: Props)
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(secret);
-                  notify('Đã sao chép. Nội dung có thể còn trong lịch sử clipboard của thiết bị.');
+                  const copiedSecret = secret;
+                  window.setTimeout(async () => {
+                    try {
+                      if (await navigator.clipboard.readText() === copiedSecret)
+                        await navigator.clipboard.writeText('');
+                    } catch {
+                      notify('Không thể tự xóa clipboard; hãy xóa thủ công.', true);
+                    }
+                  }, 30000);
+                  notify('Đã sao chép. Sẽ thử xóa clipboard sau 30 giây; lịch sử clipboard có thể vẫn lưu nội dung.');
                 } catch {
                   notify('Trình duyệt không cho phép sao chép.', true);
                 }

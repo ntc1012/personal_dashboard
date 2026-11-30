@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
+import { refreshAutomatically } from '@/app/module-actions';
 
 export default function LiveUpdates({
   enabled,
@@ -12,6 +13,7 @@ export default function LiveUpdates({
   const refreshRef = useRef(onRefresh);
   refreshRef.current = onRefresh;
   const [state, setState] = useState('Đang kết nối cập nhật…');
+  const [autoState, setAutoState] = useState('');
   useEffect(() => {
     if (!enabled) return;
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -26,6 +28,8 @@ export default function LiveUpdates({
       again = false,
       timer: ReturnType<typeof setTimeout> | undefined;
     let channel: ReturnType<typeof db.channel> | undefined;
+    let autoRunning = false;
+    let nextAuto = 0;
     async function refresh() {
       if (stopped || document.hidden) return;
       if (running) {
@@ -51,7 +55,25 @@ export default function LiveUpdates({
       timer = setTimeout(() => void refresh(), 900);
     }
     function visible() {
-      if (!document.hidden) schedule();
+      if (!document.hidden) {
+        schedule();
+        void autoRefresh();
+      }
+    }
+    async function autoRefresh() {
+      if (stopped || document.hidden || !navigator.onLine || autoRunning || Date.now() < nextAuto)
+        return;
+      autoRunning = true;
+      nextAuto = Date.now() + 15 * 60000;
+      try {
+        const result = await refreshAutomatically();
+        if (!stopped) setAutoState(result.ok ? result.value : result.error);
+        if (!stopped) schedule();
+      } catch {
+        if (!stopped) setAutoState('Chưa kiểm tra được các nguồn; dữ liệu lần cuối được giữ');
+      } finally {
+        autoRunning = false;
+      }
     }
     void db.auth
       .getClaims()
@@ -61,6 +83,7 @@ export default function LiveUpdates({
         // Listen only to invalidation signals, then reload through the server's owner/MFA gate.
         for (const table of [
           'integration_connections',
+          'connected_items',
           'integration_activity',
           'integration_snapshots',
           'monitor_checks',
@@ -88,12 +111,15 @@ export default function LiveUpdates({
       .catch(() => setState('Chưa kết nối Realtime · đối soát mỗi phút'));
     // Covers missed events, reconnects and installations with Realtime disabled.
     const interval = setInterval(() => void refresh(), 60000);
+    const autoInterval = setInterval(() => void autoRefresh(), 60000);
+    void autoRefresh();
     document.addEventListener('visibilitychange', visible);
     window.addEventListener('online', visible);
     return () => {
       stopped = true;
       clearTimeout(timer);
       clearInterval(interval);
+      clearInterval(autoInterval);
       document.removeEventListener('visibilitychange', visible);
       window.removeEventListener('online', visible);
       if (channel) void db.removeChannel(channel);
@@ -102,7 +128,7 @@ export default function LiveUpdates({
   if (!enabled) return null;
   return (
     <p className="live-status" role="status">
-      {state}
+      {state}{autoState ? ` · ${autoState}` : ''}
     </p>
   );
 }

@@ -1,10 +1,12 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { ArrowRight, ChevronLeft, ChevronRight, Command, LogOut, ShieldCheck } from 'lucide-react';
 import { logout } from '@/app/actions';
 import { dateKey, taskBuckets, visible } from '@/lib/domain';
 import type { Section, Snapshot } from '@/lib/types';
 import { useDashboardMotion } from './dashboard-motion';
+import { connectedOverview } from '@/lib/integration-model';
 
 type Entry = { id: Section; label: string; description: string };
 const chapters: { label: string; items: Section[] }[] = [
@@ -17,20 +19,24 @@ function previewFor(section: Section, snapshot: Snapshot) {
     today = dateKey(),
     buckets = taskBuckets(s.tasks, today);
   const open = s.tasks.filter((t) => t.status !== 'done');
+  const connected = connectedOverview(snapshot.integration_connections || [], snapshot.connected_items || []).active;
+  const externalTasks = connected.filter((item) =>
+    ['task', 'issue', 'pull_request'].includes(item.kind) && !['done', 'closed'].includes(item.status),
+  );
   switch (section) {
     case 'home':
       return {
         value: buckets.today.length,
         label: 'việc nội bộ hôm nay',
         rows: [...buckets.overdue, ...buckets.today].slice(0, 3).map((t) => t.title),
-        note: `${buckets.overdue.length} việc quá hạn · ${s.projects.filter((p) => p.status === 'active').length} dự án đang làm`,
+        note: `${buckets.overdue.length} việc quá hạn · ${externalTasks.length} mục mở từ dịch vụ`,
       };
     case 'tasks':
       return {
         value: open.length,
         label: 'công việc đang mở',
         rows: open.slice(0, 3).map((t) => t.title),
-        note: `${buckets.today.length} đến hạn hôm nay · ${buckets.upcoming.length} sắp tới`,
+        note: `${buckets.today.length} đến hạn hôm nay · ${externalTasks.length} mục mở từ dịch vụ`,
       };
     case 'projects':
       return {
@@ -201,7 +207,7 @@ export default function PersonaMenu({
         { opacity: 1, transform: 'translateX(0)' },
         { opacity: 0, transform: 'translateX(-24px)' },
       ],
-      { duration, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' },
+      { duration, easing: getComputedStyle(document.documentElement).getPropertyValue('--ease-exit').trim() || 'ease-in-out', fill: 'forwards' },
     );
     exitAnimation.current = a;
     void a.finished.then(
@@ -363,6 +369,7 @@ export default function PersonaMenu({
                     );
                   }}
                 >
+                  {selected === id && <motion.span aria-hidden="true" className="hub-selection" layoutId="hub-selection" transition={reduced ? { duration: 0 } : { duration: 0.18, ease: 'easeInOut' }} />}
                   <small>{String(i + 1).padStart(2, '0')}</small>
                   <span>{item.label}</span>
                   <ArrowRight size={23} />

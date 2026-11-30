@@ -12,7 +12,11 @@ import {
 import { RotateCcw, Copy, Play } from 'lucide-react';
 import Modal from './modal';
 import {
-  mediaMotion,
+  easingOptions,
+  easingDefaults,
+  readMotionEasings,
+  type MotionEasings,
+  type EasingChoice,
   motionDefaults,
   motionLabels,
   motionRanges,
@@ -36,29 +40,33 @@ export function useDashboardMotion() {
 }
 export default function DashboardMotion({ children }: { children: ReactNode }) {
   const [timings, setTimings] = useState<MotionTimings>(motionDefaults),
+    [easings, setEasings] = useState<MotionEasings>(easingDefaults),
     [reduced, setReduced] = useState(true),
     [open, setOpen] = useState(false),
     [copied, setCopied] = useState('');
-  const current = useRef({ timings, reduced }),
+  const current = useRef({ timings, easings, reduced }),
     animations = useRef(new Set<Animation>()),
     byTarget = useRef(new WeakMap<HTMLElement, Animation>());
   const preview = useRef<HTMLDivElement>(null),
     [previewKind, setPreviewKind] = useState<MotionKind>('enter');
   const currentPreview = useRef<() => void>(() => {});
   const openPanel = useCallback(() => setOpen(true), []);
-  current.current = { timings, reduced };
-  function save(next: MotionTimings) {
+  current.current = { timings, easings, reduced };
+  function save(next: MotionTimings, nextEasings = easings) {
     const value = readMotionTimings(next);
     setTimings(value);
+    setEasings(nextEasings);
     try {
-      localStorage.setItem(motionStorageKey, JSON.stringify(value));
+      localStorage.setItem(motionStorageKey, JSON.stringify({ timings: value, easings: nextEasings }));
     } catch {
       /* Still applies this session. */
     }
   }
   useEffect(() => {
     try {
-      setTimings(readMotionTimings(JSON.parse(localStorage.getItem(motionStorageKey) || 'null')));
+      const stored = JSON.parse(localStorage.getItem(motionStorageKey) || 'null');
+      setTimings(readMotionTimings(stored?.timings ?? stored));
+      setEasings(readMotionEasings(stored?.easings));
     } catch {
       /* Use defaults. */
     }
@@ -79,9 +87,11 @@ export default function DashboardMotion({ children }: { children: ReactNode }) {
     const root = document.documentElement;
     for (const key of Object.keys(timings) as MotionKind[])
       root.style.setProperty('--t-' + key, `${reduced ? 120 : timings[key]}ms`);
-    root.style.setProperty('--motion-ease', mediaMotion.easing);
+    for (const key of Object.keys(easings) as MotionKind[])
+      root.style.setProperty('--ease-' + key, easingOptions[easings[key]].value);
+    root.style.setProperty('--motion-ease', easingOptions[easings.open].value);
     root.dataset.reducedMotion = String(reduced);
-  }, [timings, reduced]);
+  }, [timings, easings, reduced]);
   const animate = useCallback((target: HTMLElement | null, kind: MotionKind, origin?: Origin) => {
     if (!target) return () => {};
     byTarget.current.get(target)?.cancel();
@@ -113,9 +123,36 @@ export default function DashboardMotion({ children }: { children: ReactNode }) {
               { opacity: 0, transform: 'translateX(-12px)' },
               { opacity: 1, transform: 'translateX(0)' },
             ];
+    const extras: Animation[] = [];
+    let layer: HTMLDivElement | undefined;
+    const duration = current.current.timings[kind];
+    const easing = easingOptions[current.current.easings[kind]].value;
+    if (kind === 'open' || kind === 'enter') {
+      layer = document.createElement('div');
+      layer.setAttribute('aria-hidden', 'true');
+      Object.assign(layer.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, background: 'var(--accent, #81e7fa)', pointerEvents: 'none', zIndex: '40' });
+      document.body.appendChild(layer);
+      const sweep = layer.animate([
+        { clipPath: `circle(0px at ${x}px ${y}px)`, opacity: 1 },
+        { clipPath: `circle(${radius}px at ${x}px ${y}px)`, opacity: 0 },
+      ], { duration, easing });
+      extras.push(sweep);
+      void sweep.finished.then(() => layer?.remove(), () => layer?.remove());
+      const background = document.querySelector<HTMLElement>('.background-media');
+      if (background) extras.push(background.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }], { duration, easing }));
+      target.querySelectorAll<HTMLElement>('.hub-menu-item, .panel, .task-list > *').forEach((row, i) => {
+        extras.push(row.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: Math.min(250, duration), delay: duration * 0.25 + Math.min(i, 8) * 35, easing, fill: 'backwards' }));
+      });
+      extras.forEach((item) => {
+        animations.current.add(item);
+        void item.finished.then(() => animations.current.delete(item), () => animations.current.delete(item));
+      });
+    }
     const animation = target.animate(frames, {
-      duration: current.current.timings[kind],
-      easing: mediaMotion.easing,
+      duration,
+      delay: kind === 'open' || kind === 'enter' ? duration * 0.15 : 0,
+      easing,
+      fill: 'backwards',
     });
     byTarget.current.set(target, animation);
     animations.current.add(animation);
@@ -123,7 +160,7 @@ export default function DashboardMotion({ children }: { children: ReactNode }) {
       () => animations.current.delete(animation),
       () => animations.current.delete(animation),
     );
-    return () => animation.cancel();
+    return () => { animation.cancel(); extras.forEach((item) => item.cancel()); layer?.remove(); };
   }, []);
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -168,7 +205,8 @@ export default function DashboardMotion({ children }: { children: ReactNode }) {
               </p>
             )}
             {(Object.keys(motionDefaults) as MotionKind[]).map((key) => (
-              <label key={key}>
+              <div className="motion-setting" key={key}>
+              <label>
                 <span>{motionLabels[key]}</span>
                 <input
                   type="range"
@@ -180,6 +218,12 @@ export default function DashboardMotion({ children }: { children: ReactNode }) {
                 />
                 <output>{timings[key]} ms</output>
               </label>
+              <label className="motion-easing">Easing
+                <select value={easings[key]} onChange={(e) => save(timings, { ...easings, [key]: e.target.value as EasingChoice })}>
+                  {(Object.keys(easingOptions) as EasingChoice[]).map((choice) => <option key={choice} value={choice}>{easingOptions[choice].label}</option>)}
+                </select>
+              </label>
+              </div>
             ))}
             <div className="motion-preview" aria-label="Xem thử chuyển động">
               <div ref={preview}>
@@ -209,7 +253,7 @@ export default function DashboardMotion({ children }: { children: ReactNode }) {
                 type="button"
                 className="button secondary"
                 onClick={() => {
-                  save({ ...motionDefaults });
+                  save({ ...motionDefaults }, { ...easingDefaults });
                   setCopied('Đã đặt lại mặc định.');
                 }}
               >
@@ -221,7 +265,7 @@ export default function DashboardMotion({ children }: { children: ReactNode }) {
                 className="button secondary"
                 onClick={async () => {
                   try {
-                    await navigator.clipboard.writeText(JSON.stringify(timings, null, 2));
+                    await navigator.clipboard.writeText(JSON.stringify({ timings, easings }, null, 2));
                     setCopied('Đã sao chép thông số.');
                   } catch {
                     setCopied(

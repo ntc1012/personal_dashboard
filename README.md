@@ -225,39 +225,15 @@ Migration đăng ký các bảng dashboard đã chọn vào publication `supabas
 
 Trình duyệt nhận tín hiệu thay đổi có RLS theo tài khoản rồi tải snapshot qua kiểm tra owner/MFA trên server; gộp sự kiện dồn dập. Mỗi phút và khi trở lại tab/kết nối mạng sẽ đối soát để bù sự kiện bỏ lỡ. CSP chỉ cho phép HTTP/WebSocket origin của Supabase đã cấu hình. Realtime không tự gọi API bên ngoài.
 
+Khi dashboard cloud đang mở và có mạng, trình duyệt cũng yêu cầu server kiểm tra các nguồn tích hợp, monitor và tin mỗi 15 phút. Yêu cầu dùng quyền owner/MFA, giới hạn chung giữa các tab và các job/lease sẵn có; connector vẫn tôn trọng lịch đến hạn, tạm dừng và backoff. Đây là nguồn bổ sung, không thay thế scheduler khi đóng trình duyệt. Trung tâm kết nối hiển thị lần đồng bộ và lỗi; dữ liệu dịch vụ được giữ riêng với task nội bộ.
+
 Nguồn chưa đồng bộ thành công trong 30 phút được đánh dấu dữ liệu cũ; tạm dừng luôn được ghi rõ. Khi provider lỗi, giữ dữ liệu lần cuối. Hoạt động webhook giữ 30 ngày. Dấu chống delivery trùng giữ lâu dài; không lưu raw payload trong dấu này.
 
 Các connector trên đã có mã nguồn và kiểm thử mock/database cục bộ. Chưa xác minh webhook, token, scheduler hoặc Realtime trên tài khoản cloud thật. Đồng bộ Anki/thiết bị tập luyện/NAS và thu thập hóa đơn AI ngoài ứng dụng cần connector riêng theo dịch vụ thực tế; không tự bật quyền hoặc giả lập dữ liệu cho các nguồn này.
 
-## Nhạc và video nền cố định
+## Media
 
-Theo lựa chọn mới của người dùng, hai tệp Color Your Night được đưa trực tiếp vào `public/media/` và phát trên mọi thiết bị. Đây là thay đổi so với phương án IndexedDB riêng từng thiết bị trong văn bản v1.1. Không có trình chọn file, không upload media vào Supabase và không thay đổi quyền chatbot.
-
-- Video: `color-your-night-55e3ce1e6324.mp4`, 44.630.474 byte. Video luôn muted và phát lặp; nhạc dùng tệp MP3 riêng.
-- Nhạc: `color-your-night-3461b3e453d8.mp3`, 5.534.876 byte. Phát lặp sau thao tác **Nhấn để vào**, tăng âm lượng trong 1,5 giây đến mức đã chọn; mặc định 15%, điều khiển tối đa 50%.
-- Có lựa chọn vào không nhạc, nút nhạc, thanh âm lượng và nút nền động ở góc phải dưới. Phím M/B chỉ hoạt động ngoài ô nhập và hộp thoại. Lựa chọn lưu localStorage có xử lý lỗi.
-- Video chưa tải trước khi vào trang; audio `preload="none"`. Mặc định tắt nền động khi trình duyệt báo giảm chuyển động hoặc tiết kiệm dữ liệu. Khi tab ẩn, tạm dừng hình; MP3 riêng tiếp tục phát nếu trình duyệt cho phép.
-- File có tên chứa hash, phục vụ dưới `/media/` với cache public immutable một năm và hỗ trợ HTTP Range. Route media bỏ qua proxy xác thực; trang/API riêng tư vẫn no-store. Không thêm media vào cache của service worker.
-- Nếu file lỗi, dùng nền tĩnh và báo lỗi; audio bị chặn thì hiện nút để người dùng thử lại. Một số trình duyệt/thiết bị tự quản lý âm lượng hoặc tạm dừng audio khi chạy nền.
-- `.gitignore` chặn các MP4/WebM/MP3 khác và chỉ cho phép đúng hai tệp người dùng chọn. Muốn thay nguồn phải thay file, cập nhật đường dẫn hash và ngoại lệ tương ứng.
-
-Đã kiểm tra build, kiểu TypeScript và HTTP của trang/tệp media. Chưa kiểm thử nghe/nhìn tương tác trên Chrome, Firefox hoặc Safari iOS trong môi trường hiện tại.
-
-## Màn chào và bảng chuyển động từ prototype
-
-Màn chào dùng video Full HD `welcome-makoto-14dd9c7ed0d9.mp4` do người dùng cung cấp, thay cho GIF 682×384 cũ. Video 1920×1080, 1.606.267 byte, luôn tắt tiếng; phát lặp khi được phép và dừng ở khung hình hiện tại khi giảm chuyển động, tắt nền động hoặc tab ẩn. Nếu video lỗi, dùng PNG dự phòng từ GIF cũ. Video màn chào được gỡ khỏi cây giao diện sau khi vào trong. Ảnh đĩa nằm sát tên bài hát, cắt tròn và xoay liên tục chỉ khi audio phát thực tế; tạm dừng/đệm/lỗi sẽ dừng xoay ở góc hiện tại. Chế độ giảm chuyển động cũng tắt xoay đĩa.
-
-Nút **Chỉnh chuyển động** có tại màn chào và thanh nhạc; phím **T** mở bảng khi không nhập liệu hoặc mở hộp thoại khác. Bảng chỉnh riêng trên trình duyệt, có xem thử 4 hiệu ứng, sao chép JSON và đặt lại. Thông số nằm tại `src/lib/theme/motion.ts`: hover 120 ms, tab 170 ms, vào module 450 ms, mở dashboard 500 ms, quay lại 300 ms. Slider dùng các khoảng từ prototype; dữ liệu lưu được kiểm tra và giới hạn trước khi dùng.
-
-Hiệu ứng áp dụng vào menu chính, chuyển module, quay về Tổng quan và bộ lọc task; các tab khác giữ hiệu ứng sẵn có. Giảm chuyển động loại bỏ iris, quét và xoay. Thay đổi thiết lập chuyển động không sửa dữ liệu dự án hoặc quyền chatbot. File HTML prototype chỉ dùng tham khảo tương tác, không nhúng script hay chatbot dữ liệu mẫu vào ứng dụng.
-
-## Chuyển nền Đêm / Hoàng hôn
-
-Nút switch **Nền hoàng hôn** chỉ xuất hiện tại thanh nhạc sau khi vào trong, bắt đầu từ màn đăng nhập và dashboard. Màn chào bên ngoài giữ hoạt ảnh xanh riêng và không có nút đổi nền. Nền Đêm bên trong dùng video đã chọn; Hoàng hôn dùng ảnh PNG `sunset-train-eccc4e895c21.png` 2560×1440, 2.812.904 byte, từ tệp `upscale_2k.png` người dùng cung cấp, thay cho JPEG 736×414 cũ. Lựa chọn lưu trong cấu hình media trên trình duyệt, tương thích dữ liệu cũ mặc định Đêm; lựa chọn này chỉ được áp dụng sau khi qua màn chào. Tên tệp mới chứa hash để tránh cache bản ảnh cũ.
-
-Chuyển sang Hoàng hôn bắt buộc đổi bảng màu: chữ kem, chữ phụ màu đào, nút cam và bảng/sidebar nâu ấm, kể cả khi tài khoản đang chọn giao diện sáng. Đăng nhập, hero, thanh nhạc và bảng chỉnh chuyển động đều dùng cùng bảng màu; màn chào đầu tiên giữ bảng màu xanh riêng. Khi quay về Đêm, các lựa chọn sáng/tối/tự động của tài khoản có hiệu lực lại.
-
-Ảnh hoàng hôn là nền tĩnh nên nút nền động được vô hiệu hóa; video đêm được dừng và bỏ nguồn khi không dùng. MP3 và trạng thái đĩa xoay giữ nguyên khi chuyển nền. Ảnh chỉ tải khi được chọn; có nền màu dự phòng nếu tải lỗi.
+Video and audio are selected from the device for the current browser session. They are not uploaded or included in the repository.
 
 ## Menu chính theo bố cục game
 

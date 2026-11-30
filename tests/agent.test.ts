@@ -4,6 +4,20 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { runAgent, completion } from '../src/lib/agent/server';
 import { demoSnapshot } from '../src/lib/demo';
 import { extraSchemas } from '../src/lib/modules';
+import { readTool } from '../src/lib/agent/tools';
+
+test('task context includes connected issues and excludes paused sources', () => {
+  const snapshot = demoSnapshot();
+  const issue = snapshot.connected_items.find((item) => item.kind === 'issue')!;
+  const pullRequest = { ...issue, id: 'pr-test', external_id: 'pr:test', kind: 'pull_request' as const };
+  snapshot.connected_items.push(pullRequest);
+  const result = readTool('list_tasks', {}, snapshot) as { connected: { active: { id: string }[] } };
+  assert.ok(result.connected.active.some((item) => item.id === issue.id));
+  assert.ok(result.connected.active.some((item) => item.id === pullRequest.id));
+  snapshot.integration_connections.find((connection) => connection.id === issue.connection_id)!.enabled = false;
+  const paused = readTool('list_tasks', {}, snapshot) as { connected: { active: { id: string }[] } };
+  assert.ok(!paused.connected.active.some((item) => item.id === issue.id || item.id === pullRequest.id));
+});
 function fakeDatabase(snapshot = demoSnapshot()) {
   const calls: { name: string; args: Record<string, unknown> }[] = [];
   const db = {

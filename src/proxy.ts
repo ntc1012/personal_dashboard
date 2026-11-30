@@ -5,7 +5,7 @@ import { realtimeOrigins } from './lib/realtime-policy';
 
 export async function proxy(request: NextRequest) {
   const nonce = randomBytes(16).toString('base64');
-  const csp = `default-src 'self'; script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'${realtimeOrigins(process.env.NEXT_PUBLIC_SUPABASE_URL)}${process.env.NODE_ENV === 'development' ? ' ws://127.0.0.1:*' : ''}; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`;
+  const csp = `default-src 'self'; script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'${realtimeOrigins(process.env.NEXT_PUBLIC_SUPABASE_URL)}${process.env.NODE_ENV === 'development' ? ' ws://127.0.0.1:*' : ''}; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`;
   function nextResponse() {
     const headers = new Headers(request.headers);
     headers.set('x-nonce', nonce);

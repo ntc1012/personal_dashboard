@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { backgroundPeriod } from '@/lib/background-media';
 import {
   Activity,
   BookOpen,
@@ -260,15 +261,7 @@ export default function Dashboard({
   }, [menuOpen, section, mode]);
   const data = visible(snapshot);
   const today = dateKey(now || new Date(initial.projects[0]?.created_at || '2026-11-27T00:00:00Z'));
-  const hour = now ? now.getHours() : 12;
-  const period =
-    hour >= 5 && hour < 11
-      ? 'morning'
-      : hour >= 11 && hour < 14
-        ? 'noon'
-        : hour >= 14 && hour < 18
-          ? 'afternoon'
-          : 'night';
+  const period = now ? backgroundPeriod(now) : 'noon';
   useEffect(() => {
     document.documentElement.dataset.period = period;
   }, [period]);
@@ -805,9 +798,9 @@ export default function Dashboard({
             <div>
               <span className="eyebrow">
                 {section === 'home'
-                  ? hour < 12
+                  ? period === 'morning'
                     ? 'CHÀO BUỔI SÁNG'
-                    : hour < 18
+                    : period === 'noon' || period === 'afternoon'
                       ? 'CHÀO BUỔI CHIỀU'
                       : 'CHÀO BUỔI TỐI'
                   : 'J.A.R.V.I.S. / ' +

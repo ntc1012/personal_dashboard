@@ -159,7 +159,7 @@ export function readTool(tool: ToolName, args: Record<string, unknown>, snapshot
           ...connected,
           failed: connected.failed.slice(0, 30),
           active: connected.active
-            .filter((i) => i.kind === 'task' || i.kind === 'event')
+            .filter((i) => ['task', 'event', 'issue', 'pull_request'].includes(i.kind))
             .slice(0, 100),
           total_connected: connected.active.length,
         },

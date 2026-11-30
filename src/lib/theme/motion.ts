@@ -23,6 +23,20 @@ export const motionRanges: Record<MotionKind, readonly [number, number]> = {
   exit: [100, 600],
 };
 export const motionStorageKey = 'jarvis-motion-v1';
+export const easingOptions = {
+  gentle: { label: 'Nhẹ', value: 'cubic-bezier(0.25, 0.1, 0.25, 1)' },
+  smooth: { label: 'Êm hai đầu', value: 'cubic-bezier(0.42, 0, 0.58, 1)' },
+  expressive: { label: 'Nhanh rồi dịu', value: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+} as const;
+export type EasingChoice = keyof typeof easingOptions;
+export type MotionEasings = Record<MotionKind, EasingChoice>;
+export const easingDefaults: MotionEasings = { hover: 'gentle', tab: 'gentle', enter: 'smooth', open: 'smooth', exit: 'smooth' };
+export function readMotionEasings(input: unknown): MotionEasings {
+  const value = input && typeof input === 'object' ? input as Partial<MotionEasings> : {};
+  return Object.fromEntries((Object.keys(easingDefaults) as MotionKind[]).map((key) => [
+    key, typeof value[key] === 'string' && Object.hasOwn(easingOptions, value[key]!) ? value[key] : easingDefaults[key],
+  ])) as MotionEasings;
+}
 export function readMotionTimings(input: unknown): MotionTimings {
   const value = input && typeof input === 'object' ? (input as Partial<MotionTimings>) : {};
   return Object.fromEntries(

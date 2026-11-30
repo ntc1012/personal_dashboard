@@ -55,6 +55,29 @@ export async function triggerJob(kind: JobKind): Promise<Result<string>> {
     return { ok: false, error: e instanceof Error ? e.message : 'Không chạy được job.' };
   }
 }
+// An open dashboard can supplement the external scheduler without forcing fresh
+// provider requests or bypassing the normal job leases and retry backoff.
+export async function refreshAutomatically(): Promise<Result<string>> {
+  try {
+    const { db } = await requireOwner();
+    if (!adminKey()) throw new Error('Chưa cấu hình khóa server để đồng bộ.');
+    const { data, error } = await db.rpc('take_rate', {
+      p_bucket: 'automatic-dashboard-refresh',
+      p_limit: 1,
+      p_seconds: 300,
+    });
+    if (error) throw new Error('Không kiểm tra được giới hạn đồng bộ.');
+    if (!data) return { ok: true, value: 'Một phiên khác đã yêu cầu cập nhật gần đây.' };
+    const results = await Promise.allSettled(
+      (['integrations', 'monitor', 'news'] as const).map((kind) => runScheduledJob(kind)),
+    );
+    if (results.some((result) => result.status === 'rejected'))
+      return { ok: false, error: 'Một nguồn chưa cập nhật được; dữ liệu lần cuối vẫn được giữ.' };
+    return { ok: true, value: 'Đã kiểm tra các nguồn và công việc đến lịch.' };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Không tự cập nhật được.' };
+  }
+}
 export async function syncProjectIntegrations(id: string): Promise<Result<string>> {
   try {
     const { db } = await requireOwner();

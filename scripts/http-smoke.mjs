@@ -88,42 +88,7 @@ assert.equal((await fetch(base + '/offline.html')).status, 200);
 console.log('All module routes, protected APIs, Chinese dictionary and offline shell passed.');
 
 assert.match(text, /Nhấn để vào/);
-for (const [path, size, signature] of [
-  ['/media/color-your-night-55e3ce1e6324.mp4', 44630474, 'ftyp'],
-  ['/media/color-your-night-3461b3e453d8.mp3', 5534876, 'ID3'],
-]) {
-  const result = await fetch(base + path, { headers: { Range: 'bytes=0-31' } });
-  assert.equal(result.status, 206, path);
-  assert.equal(result.headers.get('content-range'), `bytes 0-31/${size}`);
-  assert.match(result.headers.get('cache-control'), /public.*immutable/);
-  assert.equal(result.headers.get('set-cookie'), null);
-  const bytes = Buffer.from(await result.arrayBuffer());
-  assert.equal(bytes.length, 32);
-  assert.ok(bytes.toString('latin1').includes(signature), path);
-}
-console.log(
-  'Fixed background media passed: entry screen, partial downloads, file signatures and cache.',
-);
+assert.match(text, /Chọn video nền/);
+assert.match(text, /Chọn nhạc/);
+assert.doesNotMatch(text, /\/media\//);
 assert.match(text, /Chỉnh chuyển động/);
-const welcomeDialog = text.match(/<dialog[^>]*class="media-entrance"[^>]*>[\s\S]*?<\/dialog>/)?.[0];
-assert.ok(welcomeDialog);
-assert.doesNotMatch(welcomeDialog, /role="switch"|Nền hoàng hôn|sunset-train/);
-// Server rendering starts with reduced motion until browser preferences are known.
-assert.match(welcomeDialog, /welcome-dive(?:-still\.png|\.gif)/);
-assert.doesNotMatch(welcomeDialog, /<video/);
-for (const [path, size, type, signature] of [
-  ['/media/welcome-dive.gif', 9596493, 'image/gif', '474946'],
-  ['/media/welcome-dive-still.png', 54932, 'image/png', '89504e47'],
-  ['/media/color-your-night-disc.jpg', 61889, 'image/jpeg', 'ffd8'],
-  ['/media/sunset-train-eccc4e895c21.png', 2812904, 'image/png', '89504e47'],
-  ['/media/welcome-makoto-14dd9c7ed0d9.mp4', 1606267, 'video/mp4', '000000'],
-]) {
-  const response = await fetch(base + path, { headers: { Range: 'bytes=0-31' } });
-  assert.equal(response.status, 206);
-  assert.equal(response.headers.get('content-range'), `bytes 0-31/${size}`);
-  assert.match(response.headers.get('content-type'), new RegExp(type));
-  const bytes = Buffer.from(await response.arrayBuffer());
-  assert.ok(bytes.toString('hex').startsWith(signature));
-  if (type === 'video/mp4') assert.equal(bytes.toString('ascii', 4, 8), 'ftyp');
-}
-console.log('Welcome animation assets and spinning-disc image passed.');
