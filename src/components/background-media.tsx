@@ -42,7 +42,7 @@ export default function BackgroundMedia() {
     [videoReady, setVideoReady] = useState(false);
   const [period, setPeriod] = useState<keyof typeof greetings>('night');
   const [prefs, setPrefs] = useState<MediaPreferences>(() => mediaPreferences(null));
-  const activeBackground = entered && interiorWallpapersEnabled ? prefs.background : 'night';
+  const activeBackground = entered ? prefs.background : 'night';
   const prefsRef = useRef(prefs),
     fade = useRef(0),
     playRequest = useRef(0),
@@ -440,7 +440,6 @@ export default function BackgroundMedia() {
           <button
             type="button"
             role="switch"
-            hidden={!interiorWallpapersEnabled}
             aria-checked={prefs.background === 'sunset'}
             aria-label="Nền hoàng hôn"
             title={

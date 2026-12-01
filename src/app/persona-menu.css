@@ -13,9 +13,7 @@
   display: none;
 }
 body:has(.persona-shell.is-hub) .background-shade {
-  background:
-    linear-gradient(110deg, #03183180 0%, #062f5e30 48%, #08346c18 100%),
-    linear-gradient(0deg, #03162e66, transparent 65%);
+  background: linear-gradient(115deg, #0e2544 0%, #234e71 50%, #70b0bf 100%);
 }
 .persona-hub {
   min-height: 100dvh;
@@ -371,9 +369,7 @@ body[data-background='sunset'] .persona-shell.is-hub {
   --hub-mark: #dc7650;
 }
 body[data-background='sunset']:has(.persona-shell.is-hub) .background-shade {
-  background:
-    linear-gradient(110deg, #2c1420b3, #55242b52 48%, #6a2f2233),
-    linear-gradient(0deg, #2e142199, transparent 65%);
+  background: linear-gradient(115deg, #321920 0%, #65312f 50%, #b46444 100%);
 }
 body[data-background='sunset'] .hub-diagonal {
   background: linear-gradient(140deg, #ffbf7d20, #431a2855);
