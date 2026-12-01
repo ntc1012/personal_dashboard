@@ -2,6 +2,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { adminDatabase } from './admin';
 import { fetchConnected } from './connected-providers';
+import { discoverProjects } from './project-discovery';
 import {
   githubSource,
   type IntegrationConnection,
@@ -173,6 +174,7 @@ export async function drainIntegrations(
 export async function runIntegrations(force = false, project?: string) {
   const db = adminDatabase(),
     user = process.env.JARVIS_OWNER_ID!;
+  const discovery = project ? '' : await discoverProjects(db, user);
   await queueConnections(db, user, force, project);
   // Retain replay protection for as long as a delivery could plausibly be retried.
   await checked(
@@ -182,5 +184,5 @@ export async function runIntegrations(force = false, project?: string) {
       .eq('user_id', user)
       .lt('created_at', new Date(Date.now() - 30 * 86400000).toISOString()),
   );
-  return drainIntegrations(db, user);
+  return [discovery, await drainIntegrations(db, user)].filter(Boolean).join(' ');
 }

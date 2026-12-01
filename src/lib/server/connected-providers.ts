@@ -8,7 +8,7 @@ import { dateKey } from '../domain';
 
 type Json = Record<string, any>;
 // All destinations are fixed provider APIs; redirects never forward credentials.
-async function providerApi(url: string, token: string, init?: RequestInit): Promise<Json> {
+export async function providerApi(url: string, token: string, init?: RequestInit): Promise<Json> {
   let response: Response;
   try {
     response = await fetch(url, {

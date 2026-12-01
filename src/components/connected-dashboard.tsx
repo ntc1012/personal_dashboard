@@ -238,6 +238,48 @@ export default function ConnectedDashboard({
               </article>
               <article className="panel module-panel">
                 <h3>Hoạt động mới</h3>
+                {(snapshot.integration_snapshots || [])
+                  .filter(
+                    (s) =>
+                      s.provider === 'github' &&
+                      connections.some(
+                        (c) =>
+                          c.enabled && c.provider === 'github' && c.project_id === s.project_id,
+                      ),
+                  )
+                  .flatMap((s) =>
+                    Array.isArray(s.payload.commits)
+                      ? s.payload.commits
+                          .slice(0, 1)
+                          .map((commit: { sha?: string; message?: string; url?: string }) => ({
+                            ...commit,
+                            project:
+                              snapshot.projects.find((p) => p.id === s.project_id)?.name || 'Dự án',
+                            checked: s.checked_at,
+                          }))
+                      : [],
+                  )
+                  .slice(0, 8)
+                  .map((commit) => (
+                    <div className="connected-row" key={`${commit.project}:${commit.sha}`}>
+                      <div>
+                        {link(commit.url || '') ? (
+                          <a
+                            href={link(commit.url || '')}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {commit.message || 'Commit'}
+                          </a>
+                        ) : (
+                          <strong>{commit.message || 'Commit'}</strong>
+                        )}
+                        <p>
+                          GitHub · {commit.project} · cập nhật {stamp(commit.checked)}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
                 {(snapshot.integration_activity || []).slice(0, 8).map((a) => (
                   <div className="connected-row" key={a.id}>
                     <div>
@@ -254,9 +296,21 @@ export default function ConnectedDashboard({
                     </div>
                   </div>
                 ))}
-                {!snapshot.integration_activity?.length && (
-                  <p>Chưa nhận sự kiện. Đồng bộ định kỳ vẫn cập nhật dữ liệu nguồn.</p>
-                )}
+                {overview.active
+                  .filter((i) => i.kind === 'deployment' || i.kind === 'workflow')
+                  .sort((a, b) => b.source_updated_at.localeCompare(a.source_updated_at))
+                  .slice(0, 8)
+                  .map(row)}
+                {!snapshot.integration_activity?.length &&
+                  !(snapshot.integration_snapshots || []).some(
+                    (s) =>
+                      s.provider === 'github' &&
+                      Array.isArray(s.payload.commits) &&
+                      s.payload.commits.length,
+                  ) &&
+                  !overview.active.some(
+                    (i) => i.kind === 'deployment' || i.kind === 'workflow',
+                  ) && <p>Chưa có hoạt động được đồng bộ.</p>}
               </article>
             </div>
           )}
