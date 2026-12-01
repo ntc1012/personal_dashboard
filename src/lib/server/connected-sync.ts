@@ -10,7 +10,13 @@ import {
 
 async function checked<T>(query: PromiseLike<{ data: T; error: unknown }>) {
   const { data, error } = await query;
-  if (error) throw new Error('Không cập nhật được dữ liệu tích hợp. Kiểm tra migration 009.');
+  if (error) {
+    const code = typeof error === 'object' && error && 'code' in error ? String(error.code) : '';
+    console.error('Integration database operation failed', {
+      code: /^[A-Z0-9]{5}$/.test(code) ? code : 'unknown',
+    });
+    throw new Error('Không cập nhật được dữ liệu tích hợp. Kiểm tra migration 009.');
+  }
   return data;
 }
 export async function reconcileConnections(db: SupabaseClient, user: string) {
@@ -123,8 +129,10 @@ export async function drainIntegrations(
         .eq('user_id', user)
         .single(),
     )) as IntegrationConnection;
+    let stage = 'provider';
     try {
       const result = await fetchConnected(c, Math.min(until - 500, Date.now() + 25000));
+      stage = 'save';
       const saved = await checked(
         db.rpc('finish_integration', {
           p_user: user,
@@ -136,10 +144,15 @@ export async function drainIntegrations(
       );
       if (saved) done++;
     } catch (e) {
+      console.error('Integration sync failed', {
+        provider: c.provider,
+        stage,
+        category: e instanceof Error ? e.name : 'unknown',
+      });
       // Only known, credential-free adapter errors reach public status rows.
       const message =
         e instanceof Error &&
-        /^(Chưa cấu hình|Quyền truy cập|Nguồn |Repository |Dữ liệu |Todoist |Lịch |Không làm mới|Kết quả API)/.test(
+        /^(Chưa cấu hình|Quyền truy cập|Nguồn |Repository |Dữ liệu |Todoist |Lịch |Không làm mới|Không cập nhật được dữ liệu tích hợp|Kết quả API)/.test(
           e.message,
         )
           ? e.message
