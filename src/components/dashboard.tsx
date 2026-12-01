@@ -182,6 +182,7 @@ export default function Dashboard({
   const [theme, setTheme] = useState('auto');
   const searchRef = useRef<HTMLInputElement>(null);
   const [chatSeed, setChatSeed] = useState('');
+  const [chatOpen, setChatOpen] = useState(initialSection === 'chat');
   const [commands, setCommands] = useState(false);
   const [celebration, setCelebration] = useState('');
   const [ready, setReady] = useState(mode === 'cloud');
@@ -216,6 +217,11 @@ export default function Dashboard({
     }
     setReady(true);
     const keyboard = (e: KeyboardEvent) => {
+      if (
+        document.querySelector('dialog[open]') ||
+        (e.target as HTMLElement)?.closest('input, textarea, select, [contenteditable="true"]')
+      )
+        return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCommands(true);
@@ -325,6 +331,7 @@ export default function Dashboard({
     setMenuOpen(false);
   }
   function go(next: Section, origin?: { x: number; y: number }) {
+    if (next === 'chat') setChatOpen(true);
     navigationOrigin.current = origin;
     window.history.pushState({ jarvisView: 'module' }, '', modulePath(next));
     setMenuOpen(false);
@@ -1180,17 +1187,6 @@ export default function Dashboard({
                 )}
             </div>
           )}
-          {section === 'chat' && (
-            <AssistantChat
-              key={chatSeed}
-              initialPrompt={chatSeed}
-              snapshot={snapshot}
-              mode={mode}
-              onBatch={batchSave}
-              onRefresh={refresh}
-              onUndo={undo}
-            />
-          )}
           {section === 'settings' && (
             <div className="settings-grid">
               <section className="panel settings-card">
@@ -1391,6 +1387,26 @@ export default function Dashboard({
           </div>
         </Modal>
       )}
+      <div className="assistant-dock">
+        <button
+          className="assistant-dock-toggle"
+          type="button"
+          aria-expanded={chatOpen}
+          onClick={() => setChatOpen((v) => !v)}
+        >
+          <Bot size={19} /> {chatOpen ? 'Thu gọn' : 'J.A.R.V.I.S.'}
+        </button>
+        <div className="assistant-dock-content" hidden={!chatOpen}>
+          <AssistantChat
+            initialPrompt={chatSeed}
+            snapshot={snapshot}
+            mode={mode}
+            onBatch={batchSave}
+            onRefresh={refresh}
+            onUndo={undo}
+          />
+        </div>
+      </div>
       {notice && (
         <div
           className={`toast ${notice.error ? 'error-toast' : ''}`}

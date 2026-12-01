@@ -163,6 +163,28 @@ export function CommandPalette({
     { label: 'Thêm công việc mới', kind: 'Tạo', run: createTask },
     ...s.projects.map((p) => ({ label: p.name, kind: 'Dự án', run: () => navigate('projects') })),
     ...s.tasks.map((t) => ({ label: t.title, kind: 'Công việc', run: () => navigate('tasks') })),
+    ...s.vocab_cards.map((c) => ({
+      label: `${c.front} · ${c.back}`,
+      kind: 'Từ vựng',
+      run: () => navigate('study'),
+    })),
+    ...s.tasks
+      .filter((t) => t.notes)
+      .map((t) => ({
+        label: `${t.title} · ${t.notes}`,
+        kind: 'Ghi chú công việc',
+        run: () => navigate('tasks'),
+      })),
+    ...s.projects
+      .filter((p) => p.notes)
+      .map((p) => ({
+        label: `${p.name} · ${p.notes}`,
+        kind: 'Ghi chú dự án',
+        run: () => navigate('projects'),
+      })),
+    ...s.study_logs
+      .filter((l) => l.notes)
+      .map((l) => ({ label: l.notes, kind: 'Ghi chú học tập', run: () => navigate('study') })),
     ...s.project_configs.map((c) => ({
       label: c.title,
       kind: 'Cấu hình',
@@ -174,7 +196,7 @@ export function CommandPalette({
   return (
     <Modal title="Lệnh nhanh" onClose={onClose}>
       <label className="command-search">
-        Tìm trang, công việc, dự án
+        Tìm trang, công việc, dự án, từ vựng và ghi chú
         <input
           autoFocus
           value={query}

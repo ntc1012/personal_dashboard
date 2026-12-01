@@ -32,6 +32,7 @@ const interiorWallpapersEnabled = false;
 export default function BackgroundMedia() {
   const motion = useDashboardMotion();
   const [welcomeFailed, setWelcomeFailed] = useState(false);
+  const [welcomeVisible, setWelcomeVisible] = useState(false);
   const [sunsetReady, setSunsetReady] = useState(false);
   const [nightStillReady, setNightStillReady] = useState(false);
   const video = useRef<HTMLVideoElement>(null),
@@ -108,6 +109,7 @@ export default function BackgroundMedia() {
     document.body.dataset.mediaEntered = 'true';
     try {
       localStorage.setItem('jarvis-greet-last', `jarvis-greet:${dateKey()}:${backgroundPeriod()}`);
+      localStorage.setItem('jarvis-welcome-day', dateKey());
     } catch {
       /* Optional greeting history. */
     }
@@ -160,7 +162,20 @@ export default function BackgroundMedia() {
       if (reduced.matches) save({ ...prefsRef.current, motion: false });
     };
     reduced.addEventListener('change', changed);
-    gate.current?.showModal();
+    let seen = false;
+    try {
+      seen = localStorage.getItem('jarvis-welcome-day') === dateKey();
+    } catch {
+      /* Display the welcome when storage is unavailable. */
+    }
+    if (seen) {
+      document.body.dataset.mediaEntered = 'true';
+      setEntered(true);
+      window.dispatchEvent(new Event('jarvis:media-entered'));
+    } else {
+      setWelcomeVisible(true);
+      gate.current?.showModal();
+    }
     const sound = audio.current,
       picture = video.current;
     return () => {
@@ -307,7 +322,7 @@ export default function BackgroundMedia() {
           enter(false);
         }}
       >
-        {!entered && (
+        {welcomeVisible && !entered && (
           <div className="welcome-art" aria-hidden="true">
             <img
               src={

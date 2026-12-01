@@ -14,6 +14,7 @@ export default function Modal({
   useEffect(() => {
     const el = ref.current;
     el?.showModal();
+    el?.querySelector<HTMLElement>('[autofocus]')?.focus();
     return () => el?.close();
   }, []);
   return (

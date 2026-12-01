@@ -5,6 +5,7 @@ import { chatWithAgent, confirmAgentAction, cancelAgentAction } from '@/app/agen
 import {
   localToolPlan,
   localReadAnswer,
+  describeRecorded,
   toolMutations,
   toolSchemas,
   type AgentReply,
@@ -41,16 +42,16 @@ export default function AssistantChat({
     [busy, setBusy] = useState(false),
     [resolved, setResolved] = useState<Record<string, string>>({});
   const pane = useRef<HTMLDivElement>(null),
-    started = useRef(false);
+    started = useRef('');
   useEffect(() => {
     pane.current?.scrollTo({ top: pane.current.scrollHeight, behavior: 'smooth' });
   }, [messages, busy]);
   useEffect(() => {
-    if (initialPrompt && !started.current) {
-      started.current = true;
+    if (initialPrompt && initialPrompt !== started.current) {
+      started.current = initialPrompt;
       void send(initialPrompt);
     }
-  }, []);
+  }, [initialPrompt]);
   async function send(text: string) {
     if (!text.trim() || busy) return;
     setInput('');
@@ -86,7 +87,7 @@ export default function AssistantChat({
           if (!(await onBatch(toolMutations(plan.tool, plan.args, snapshot, crypto.randomUUID()))))
             throw new Error('Chưa lưu được yêu cầu.');
           reply = {
-            text: 'Đã ghi theo yêu cầu. Bạn có thể hoàn tác trong lịch sử thay đổi.',
+            text: `Đã ghi ${describeRecorded(plan.tool, toolSchemas[plan.tool].parse(plan.args) as Record<string, unknown>)}. Bạn có thể hoàn tác trong lịch sử thay đổi.`,
             mode: 'local',
           };
         }

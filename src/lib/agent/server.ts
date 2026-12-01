@@ -14,6 +14,7 @@ import {
   safeAgentText,
   localToolPlan,
   localReadAnswer,
+  describeRecorded,
   normalized,
   type AgentReply,
   type ToolName,
@@ -104,7 +105,7 @@ export async function executeAgentTool(
     throw new Error('Không ghi được dữ liệu. Kiểm tra mục liên quan hoặc tải lại trang.');
   }
   return {
-    text: `Đã lưu ${tool === 'log_study' ? `${parsed.minutes} phút ${parsed.language === 'zh' ? 'tiếng Trung' : 'tiếng Anh'} · ${parsed.date}` : tool === 'log_workout' ? `${parsed.title} · ${(parsed.sets as unknown[]).length} set · ${parsed.date}` : tool === 'add_task' ? `công việc “${parsed.title}”${parsed.due_date ? ' · ' + parsed.due_date : ' · chưa đặt ngày'}` : tool === 'add_project_note' ? 'ghi chú dự án' : 'trạng thái đã đọc'}. Có thể hoàn tác bên dưới hoặc trong lịch sử.`,
+    text: `Đã lưu ${describeRecorded(tool, parsed)}. Có thể hoàn tác bên dưới hoặc trong lịch sử.`,
     change: data[0] as Change,
     changes: data as Change[],
     mode: 'llm',

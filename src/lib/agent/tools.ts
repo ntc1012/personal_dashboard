@@ -89,6 +89,16 @@ export type AgentReply = {
   pending?: PendingProposal;
   mode: 'local' | 'llm';
 };
+export function describeRecorded(tool: string, args: Record<string, unknown>) {
+  if (tool === 'add_task') return `công việc “${args.title}” · ${args.due_date || 'chưa đặt hạn'}`;
+  if (tool === 'log_study')
+    return `học ${args.language === 'zh' ? 'tiếng Trung' : 'tiếng Anh'} · ${args.minutes} phút · ${args.date}`;
+  if (tool === 'log_workout')
+    return `buổi tập “${args.title}” · ${Array.isArray(args.sets) ? args.sets.length : 0} set · ${args.date}`;
+  if (tool === 'add_project_note') return `ghi chú dự án: “${args.note}”`;
+  if (tool === 'mark_news_read') return `đánh dấu đã đọc tin ${args.id}`;
+  return 'thay đổi';
+}
 export function normalized(text: string) {
   return text
     .normalize('NFD')
@@ -268,11 +278,13 @@ export function availableTools(text: string) {
 export function localToolPlan(
   text: string,
 ): { tool: ToolName; args: Record<string, unknown> } | null {
-  const n = normalized(text).trim();
+  const n = normalized(text)
+    .trim()
+    .replace(/^(hay|vui long|giup toi|ban hay)\s+/, '');
   const explicitDate = n.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0];
   const logDate =
     explicitDate || (/hom qua/.test(n) ? dateKey(new Date(Date.now() - 86400000)) : dateKey());
-  if (/^them (task|cong viec)\s*:/.test(n))
+  if (/^(them|tao) (task|cong viec|viec)\s*:/.test(n))
     return { tool: 'add_task', args: { title: text.slice(text.indexOf(':') + 1).trim() } };
   if (/^ghi.*hoc/.test(n)) {
     const minutes = n.match(/(\d+)\s*phut/);
@@ -305,6 +317,8 @@ export function localToolPlan(
         },
       };
   }
+  // An incomplete write request must never be mistaken for a read-only question.
+  if (/^(them|tao|ghi|danh dau|sua|doi|cap nhat|xoa|luu tru|tat|gui)\b/.test(n)) return null;
   if (/mat khau|tai khoan|credential|vault/.test(n))
     return {
       tool: 'find_credential',
