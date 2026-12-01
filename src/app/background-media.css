@@ -1,6 +1,9 @@
 body {
   isolation: isolate;
 }
+.media-controls button[hidden] {
+  display: none;
+}
 .background-media {
   position: fixed;
   inset: 0;

@@ -27,6 +27,8 @@ const greetings = {
   afternoon: 'CHÀO BUỔI CHIỀU',
   night: 'COLOR YOUR NIGHT',
 };
+// Temporarily hide the interior wallpapers while retaining their assets and preferences.
+const interiorWallpapersEnabled = false;
 export default function BackgroundMedia() {
   const motion = useDashboardMotion();
   const [welcomeFailed, setWelcomeFailed] = useState(false);
@@ -40,7 +42,7 @@ export default function BackgroundMedia() {
     [videoReady, setVideoReady] = useState(false);
   const [period, setPeriod] = useState<keyof typeof greetings>('night');
   const [prefs, setPrefs] = useState<MediaPreferences>(() => mediaPreferences(null));
-  const activeBackground = entered ? prefs.background : 'night';
+  const activeBackground = entered && interiorWallpapersEnabled ? prefs.background : 'night';
   const prefsRef = useRef(prefs),
     fade = useRef(0),
     playRequest = useRef(0),
@@ -127,6 +129,7 @@ export default function BackgroundMedia() {
     }
   }
   function toggleMotion() {
+    if (!interiorWallpapersEnabled) return;
     if (prefsRef.current.background === 'sunset') return;
     save({ ...prefsRef.current, motion: !prefsRef.current.motion });
   }
@@ -176,7 +179,8 @@ export default function BackgroundMedia() {
   useEffect(() => {
     document.body.dataset.background = activeBackground;
     document.body.dataset.mediaReady = String(
-      prefs.background === 'sunset' ? sunsetReady : videoReady || nightStillReady,
+      !interiorWallpapersEnabled ||
+        (prefs.background === 'sunset' ? sunsetReady : videoReady || nightStillReady),
     );
     return () => {
       delete document.body.dataset.mediaReady;
@@ -187,7 +191,7 @@ export default function BackgroundMedia() {
     if (!entered) return;
     function update() {
       const node = video.current;
-      if (!node) return;
+      if (!node || !interiorWallpapersEnabled) return;
       if (prefsRef.current.background !== 'night' || !prefsRef.current.motion || document.hidden)
         node.pause();
       else
@@ -232,7 +236,7 @@ export default function BackgroundMedia() {
         data-background={activeBackground}
         aria-hidden="true"
       >
-        {entered && prefs.background === 'night' && (
+        {interiorWallpapersEnabled && entered && prefs.background === 'night' && (
           <img
             className="background-night-still"
             src={backgroundMedia.nightStill}
@@ -243,7 +247,7 @@ export default function BackgroundMedia() {
             onError={() => setNightStillReady(false)}
           />
         )}
-        {entered && prefs.background === 'sunset' && (
+        {interiorWallpapersEnabled && entered && prefs.background === 'sunset' && (
           <img
             className={sunsetReady ? 'background-sunset ready' : 'background-sunset'}
             src={backgroundMedia.sunset}
@@ -261,7 +265,10 @@ export default function BackgroundMedia() {
           ref={video}
           className={videoReady ? 'background-video ready' : 'background-video'}
           src={
-            entered && prefs.background === 'night' && (prefs.motion || videoReady)
+            interiorWallpapersEnabled &&
+            entered &&
+            prefs.background === 'night' &&
+            (prefs.motion || videoReady)
               ? backgroundMedia.video
               : undefined
           }
@@ -378,6 +385,7 @@ export default function BackgroundMedia() {
           <span className="media-control-divider" />
           <button
             type="button"
+            hidden={!interiorWallpapersEnabled}
             onClick={toggleMotion}
             disabled={prefs.background === 'sunset'}
             aria-pressed={prefs.background === 'night' && prefs.motion}
@@ -432,6 +440,7 @@ export default function BackgroundMedia() {
           <button
             type="button"
             role="switch"
+            hidden={!interiorWallpapersEnabled}
             aria-checked={prefs.background === 'sunset'}
             aria-label="Nền hoàng hôn"
             title={
