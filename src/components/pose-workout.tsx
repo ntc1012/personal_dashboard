@@ -3,9 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PoseLandmarker } from '@mediapipe/tasks-vision';
 import { dateKey } from '@/lib/domain';
-import { createRepCounter, poseExercises, posePhase, type PoseExercise } from '@/lib/pose-reps';
+import { createRepCounter, measurePose, posePhase } from '@/lib/pose-reps';
+import {
+  poseExerciseSchema,
+  poseExercises,
+  poseLibrarySchema,
+  thresholdsFromSamples,
+  type PoseRule,
+} from '@/lib/pose-exercise';
 import type { Mutation } from '@/lib/types';
 import Modal from './modal';
+import PoseRuleEditor from './pose-rule-editor';
 
 type Scan = {
   stream?: MediaStream;
@@ -13,28 +21,68 @@ type Scan = {
   frame?: number;
 };
 type Set = { exercise: string; reps: number; weight_kg: number };
+type Position = 'start' | 'end';
+type SampleRequest = { position: Position; startsAt: number; angles: number[] };
+const blankRule: PoseRule = {
+  label: '',
+  group: '',
+  joint: 'knee',
+  posture: 'any',
+  startAngle: NaN,
+  endAngle: NaN,
+  source: '',
+  license: '',
+};
 
 export default function PoseWorkout({
   onSave,
   onClose,
+  mode,
 }: {
   onSave: (mutation: Mutation) => Promise<boolean>;
   onClose: () => void;
+  mode: 'cloud' | 'demo';
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const scan = useRef<Scan | null>(null);
   const saveId = useRef<string | null>(null);
-  const [exercise, setExercise] = useState<PoseExercise>('squat');
+  const request = useRef<SampleRequest | null>(null);
+  const captured = useRef<Partial<Record<Position, number>>>({});
+  const [exercise, setExercise] = useState('squat');
+  const [library, setLibrary] = useState<Record<string, PoseRule>>({});
+  const [draft, setDraft] = useState<{ id: string; rule: PoseRule } | null>(null);
+  const [samples, setSamples] = useState<Partial<Record<Position, number>>>({});
+  const [sampling, setSampling] = useState(false);
   const [target, setTarget] = useState(8);
   const [reps, setReps] = useState(0);
   const [sets, setSets] = useState<Set[]>([]);
   const [status, setStatus] = useState('');
   const [active, setActive] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [validation, setValidation] = useState('');
+  const storageKey = 'jarvis-pose-exercises-v1:' + mode;
+  const rules = { ...poseExercises, ...library } as Record<string, PoseRule>;
+  const selectedRule = rules[exercise];
+  const validSets =
+    sets.length > 0 &&
+    sets.every((set) => Number.isInteger(set.reps) && set.reps >= 1 && set.reps <= 1000);
+
+  useEffect(() => {
+    try {
+      const stored = poseLibrarySchema.safeParse(
+        JSON.parse(localStorage.getItem(storageKey) || '{}'),
+      );
+      if (stored.success) setLibrary(stored.data);
+      else setValidation('Không đọc được thư viện bài tập trên thiết bị.');
+    } catch {
+      setValidation('Không đọc được thư viện bài tập trên thiết bị.');
+    }
+  }, [storageKey]);
 
   const release = useCallback(() => {
     const current = scan.current;
     scan.current = null;
+    request.current = null;
     if (current?.frame !== undefined) cancelAnimationFrame(current.frame);
     current?.stream?.getTracks().forEach((track) => track.stop());
     current?.tracker?.close();
@@ -45,6 +93,7 @@ export default function PoseWorkout({
     (message: string) => {
       release();
       setActive(false);
+      setSampling(false);
       setStatus(message);
     },
     [release],
@@ -61,8 +110,98 @@ export default function PoseWorkout({
     };
   }, [release, stop]);
 
-  async function start() {
-    if (scan.current || !video.current || sets.length >= 100) return;
+  function editRule(id?: string) {
+    captured.current = {};
+    setSamples({});
+    setValidation('');
+    setStatus('');
+    setDraft(
+      id ? { id, rule: { ...rules[id] } } : { id: crypto.randomUUID(), rule: { ...blankRule } },
+    );
+  }
+
+  function changeRule(rule: PoseRule) {
+    if (draft && (draft.rule.joint !== rule.joint || draft.rule.posture !== rule.posture)) {
+      captured.current = {};
+      setSamples({});
+    }
+    setDraft((old) => old && { ...old, rule });
+    setValidation('');
+  }
+
+  function closeEditor() {
+    stop('');
+    setDraft(null);
+    setValidation('');
+  }
+
+  function saveRule() {
+    if (!draft) return;
+    const parsed = poseExerciseSchema.safeParse(draft.rule);
+    if (!parsed.success) {
+      setValidation(
+        parsed.error.issues[0]?.path[0] === 'label'
+          ? 'Nhập tên bài tập.'
+          : 'Nhập hai góc từ 0° đến 180°, cách nhau ít nhất 20°.',
+      );
+      return;
+    }
+    try {
+      const stored = poseLibrarySchema.parse(JSON.parse(localStorage.getItem(storageKey) || '{}'));
+      const next = { ...stored, [draft.id]: parsed.data };
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      setLibrary(next);
+      setExercise(draft.id);
+      closeEditor();
+      setStatus('Đã lưu quy tắc trên thiết bị này.');
+    } catch {
+      setValidation('Không lưu được thư viện bài tập trên thiết bị.');
+    }
+  }
+
+  function scheduleSample(position: Position) {
+    if (!scan.current?.tracker || request.current) {
+      setStatus('Đợi bộ nhận diện sẵn sàng rồi lấy mẫu.');
+      return;
+    }
+    request.current = { position, startsAt: performance.now() + 3000, angles: [] };
+    setSampling(true);
+    setStatus('Vào tư thế và giữ yên. Camera sẽ lấy mẫu sau 3 giây…');
+  }
+
+  function sampleAngle(measured: number | null, time: number) {
+    const sample = request.current;
+    if (!sample || time < sample.startsAt) return;
+    if (measured === null) sample.angles = [];
+    else sample.angles.push(measured);
+    if (sample.angles.length < 5 && time - sample.startsAt < 1600) return;
+    request.current = null;
+    setSampling(false);
+    const angles = sample.angles.sort((a, b) => a - b);
+    if (angles.length < 5 || angles[4] - angles[0] > 12) {
+      setStatus('Mẫu chưa ổn định. Giữ khớp trong khung và thử lại.');
+      return;
+    }
+    const value = Math.round(angles[2]);
+    const next = { ...captured.current, [sample.position]: value };
+    captured.current = next;
+    setSamples(next);
+    if (next.start === undefined || next.end === undefined) {
+      setStatus('Đã lấy một mẫu. Lấy thêm tư thế còn lại.');
+      return;
+    }
+    const thresholds = thresholdsFromSamples(next.start, next.end);
+    if (!thresholds) {
+      setStatus('Hai mẫu quá gần nhau. Hãy lấy lại một tư thế hoặc nhập ngưỡng bằng tay.');
+      return;
+    }
+    setDraft((old) => old && { ...old, rule: { ...old.rule, ...thresholds } });
+    setStatus('Đã tính hai ngưỡng từ mẫu. Bạn có thể chỉnh góc trước khi lưu.');
+  }
+
+  async function start(calibrating = false) {
+    const rule = calibrating ? draft?.rule : selectedRule;
+    if (!rule || scan.current || !video.current || (!calibrating && sets.length >= 100)) return;
     const element = video.current;
     const current: Scan = {};
     scan.current = current;
@@ -124,26 +263,29 @@ export default function PoseWorkout({
             lastFrame = element.currentTime;
             lastScan = time;
             const result = tracker.detectForVideo(element, time);
-            const phase = posePhase(
-              exercise,
+            const measured = measurePose(
+              rule,
               result.worldLandmarks[0] ?? [],
               result.landmarks[0] ?? [],
             );
+            const phase = posePhase(rule, measured);
             const message =
-              phase === 'missing'
+              measured === null
                 ? 'Đứng hoặc nằm nghiêng so với camera, giữ toàn thân trong khung.'
                 : 'Đang theo dõi chuyển động.';
-            if (previousStatus !== message) {
+            if (!request.current && previousStatus !== message) {
               previousStatus = message;
               setStatus(message);
             }
-            if (countRep(phase, time)) {
+            if (calibrating) {
+              sampleAngle(measured, time);
+            } else if (countRep(phase, time)) {
               total++;
               setReps(total);
               if (total === target) {
                 setSets((existing) => [
                   ...existing,
-                  { exercise: poseExercises[exercise].label, reps: total, weight_kg: 0 },
+                  { exercise: rule.label, reps: total, weight_kg: 0 },
                 ]);
                 stop('Đủ số lần. Đã thêm 1 set vào buổi tập.');
                 return;
@@ -168,7 +310,7 @@ export default function PoseWorkout({
   }
 
   async function save() {
-    if (active || saving || !sets.length) return;
+    if (active || saving || !validSets) return;
     setSaving(true);
     saveId.current ??= crypto.randomUUID();
     try {
@@ -187,100 +329,163 @@ export default function PoseWorkout({
 
   return (
     <Modal
-      title="Đếm set bằng camera"
+      title={draft ? 'Quy tắc đếm bài tập' : 'Đếm set bằng camera'}
       onClose={() => {
         if (!saving) onClose();
       }}
     >
       <div className="form-stack pose-workout">
         <p>Đặt camera ngang, quay từ bên cạnh. Video được xử lý trên thiết bị.</p>
-        <div className="form-grid">
-          <label>
-            Động tác
-            <select
-              value={exercise}
-              disabled={active || saving}
-              onChange={(e) => setExercise(e.target.value as PoseExercise)}
-            >
-              {Object.entries(poseExercises).map(([id, item]) => (
-                <option key={id} value={id}>
-                  {item.label} · {item.group}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Số lần trong một set
-            <input
-              type="number"
-              min={1}
-              max={100}
-              step={1}
-              value={target || ''}
-              disabled={active || saving}
-              onChange={(e) => setTarget(e.currentTarget.valueAsNumber || 0)}
-            />
-          </label>
-        </div>
         <video ref={video} playsInline muted hidden={!active} aria-label="Xem trước camera" />
-        <p role="status">
-          {reps}/{target || '—'} lần{status ? ' · ' + status : ''}
-        </p>
-        <div className="button-row">
-          {active ? (
-            <button
-              type="button"
-              className="button secondary"
-              onClick={() => stop('Đã tắt camera. Các lần chưa đủ set chưa được ghi.')}
-            >
-              Tắt camera
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="button secondary"
-              disabled={
-                saving ||
-                sets.length >= 100 ||
-                !Number.isInteger(target) ||
-                target < 1 ||
-                target > 100
-              }
-              onClick={() => void start()}
-            >
-              Bắt đầu set
-            </button>
-          )}
-          <button
-            type="button"
-            className="button primary"
-            disabled={active || saving || !sets.length}
-            onClick={() => void save()}
-          >
-            Lưu buổi tập
-          </button>
-        </div>
-        {sets.length > 0 && (
-          <ol aria-label="Các set đã đếm">
-            {sets.map((set, index) => (
-              <li key={index}>
-                {set.exercise} · {set.reps} lần{' '}
+        {status && <p role="status">{status}</p>}
+        {validation && <p role="alert">{validation}</p>}
+        {draft ? (
+          <PoseRuleEditor
+            rule={draft.rule}
+            onChange={changeRule}
+            onImport={(rule) => {
+              if (scan.current) stop('');
+              captured.current = {};
+              setSamples({});
+              changeRule(rule);
+            }}
+            onSave={saveRule}
+            onCancel={closeEditor}
+            onSample={scheduleSample}
+            onCamera={() => (active ? stop('Đã tắt camera mẫu.') : void start(true))}
+            active={active}
+            sampling={sampling}
+            samples={samples}
+          />
+        ) : (
+          <>
+            <div className="form-grid">
+              <label>
+                Động tác
+                <select
+                  value={exercise}
+                  disabled={active || saving}
+                  onChange={(e) => {
+                    setExercise(e.target.value);
+                    setReps(0);
+                  }}
+                >
+                  {Object.entries(rules).map(([id, item]) => (
+                    <option key={id} value={id}>
+                      {item.label}
+                      {item.group ? ' · ' + item.group : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Số lần trong một set
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  step={1}
+                  value={target || ''}
+                  disabled={active || saving}
+                  onChange={(e) => setTarget(e.currentTarget.valueAsNumber || 0)}
+                />
+              </label>
+            </div>
+            <p aria-live="polite">
+              {reps}/{target || '—'} lần
+            </p>
+            <div className="button-row">
+              <button
+                type="button"
+                className="button secondary"
+                disabled={active || saving}
+                onClick={() => editRule()}
+              >
+                Thêm bài tập
+              </button>
+              <button
+                type="button"
+                className="button secondary"
+                disabled={active || saving}
+                onClick={() => editRule(exercise)}
+              >
+                Sửa quy tắc bài này
+              </button>
+            </div>
+            <div className="button-row">
+              {active ? (
                 <button
                   type="button"
-                  disabled={saving}
-                  onClick={() => setSets((existing) => existing.filter((_, i) => i !== index))}
-                  aria-label={`Bỏ set ${index + 1}`}
+                  className="button secondary"
+                  onClick={() => stop('Đã tắt camera. Các lần chưa đủ set chưa được ghi.')}
                 >
-                  Bỏ
+                  Tắt camera
                 </button>
-              </li>
-            ))}
-          </ol>
+              ) : (
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={
+                    saving ||
+                    sets.length >= 100 ||
+                    !Number.isInteger(target) ||
+                    target < 1 ||
+                    target > 100
+                  }
+                  onClick={() => void start()}
+                >
+                  Bắt đầu set
+                </button>
+              )}
+              <button
+                type="button"
+                className="button primary"
+                disabled={active || saving || !validSets}
+                onClick={() => void save()}
+              >
+                Lưu buổi tập
+              </button>
+            </div>
+            {sets.length > 0 && (
+              <ol aria-label="Các set đã đếm">
+                {sets.map((set, index) => (
+                  <li key={index}>
+                    {set.exercise}{' '}
+                    <input
+                      type="number"
+                      min={1}
+                      max={1000}
+                      disabled={active || saving}
+                      aria-label={`Số lần của set ${index + 1}`}
+                      value={set.reps || ''}
+                      onChange={(event) => {
+                        const nextReps = event.currentTarget.valueAsNumber;
+                        setSets((existing) =>
+                          existing.map((entry, i) =>
+                            i === index ? { ...entry, reps: nextReps } : entry,
+                          ),
+                        );
+                      }}
+                    />{' '}
+                    lần{' '}
+                    <button
+                      type="button"
+                      disabled={active || saving}
+                      onClick={() => setSets((existing) => existing.filter((_, i) => i !== index))}
+                      aria-label={`Bỏ set ${index + 1}`}
+                    >
+                      Bỏ
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <p className="hint">
+              Camera chỉ đếm theo các mốc chuyển động nhìn thấy được. Kết quả không đánh giá toàn bộ
+              kỹ thuật tập.
+            </p>
+          </>
         )}
-        <p className="hint">
-          Camera chỉ đếm theo các mốc chuyển động nhìn thấy được. Kết quả không đánh giá toàn bộ kỹ
-          thuật tập.
-        </p>
       </div>
     </Modal>
   );

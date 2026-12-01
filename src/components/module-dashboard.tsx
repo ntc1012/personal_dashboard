@@ -1065,7 +1065,7 @@ export default function ModuleDashboard({
         />
       )}
       {section === 'gym' && poseWorkout && (
-        <PoseWorkout onClose={() => setPoseWorkout(false)} onSave={onSave} />
+        <PoseWorkout mode={mode} onClose={() => setPoseWorkout(false)} onSave={onSave} />
       )}
       {workout && (
         <WorkoutForm

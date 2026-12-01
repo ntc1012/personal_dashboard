@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createRepCounter, posePhase } from '../src/lib/pose-reps';
+import { createRepCounter, measurePose, posePhase } from '../src/lib/pose-reps';
+import { importPoseRule, poseExercises, thresholdsFromSamples } from '../src/lib/pose-exercise';
 
 test('rep requires top, stable bottom and return to top; holding a pose cannot add reps', () => {
   const count = createRepCounter();
@@ -48,7 +49,35 @@ test('landmarks outside the camera frame are excluded', () => {
   world[27] = point(0, 1);
   const image = Array.from({ length: 33 }, () => ({ ...point(0.5, 0.5), visibility: 0 }));
   for (const i of [11, 23, 25, 27]) image[i] = point(0.5, 0.5);
-  assert.equal(posePhase('squat', world, image), 'top');
+  const rule = poseExercises.squat;
+  assert.equal(posePhase(rule, measurePose(rule, world, image)), 'top');
   image[27].y = 1.02;
-  assert.equal(posePhase('squat', world, image), 'missing');
+  assert.equal(posePhase(rule, measurePose(rule, world, image)), 'missing');
+});
+
+test('sample-based elbow rules count reps in either angle direction', () => {
+  const sample = {
+    version: 1,
+    exercise: {
+      label: 'Bài mẫu',
+      group: '',
+      joint: 'elbow',
+      posture: 'any',
+      source: 'Dataset mẫu',
+      license: 'CC0',
+    },
+    samples: { start: [51, 50, 49], end: [160, 158, 162] },
+  };
+  const rule = importPoseRule(sample);
+  assert.equal(posePhase(rule, 51), 'top');
+  assert.equal(posePhase(rule, 159), 'bottom');
+  assert.equal(posePhase(rule, 105), 'middle');
+  const reversed = importPoseRule({
+    ...sample,
+    samples: { start: sample.samples.end, end: sample.samples.start },
+  });
+  assert.equal(posePhase(reversed, 51), 'bottom');
+  assert.equal(posePhase(reversed, 159), 'top');
+  assert.equal(thresholdsFromSamples(111, 100), null);
+  assert.throws(() => importPoseRule({ ...sample, exercise: { ...sample.exercise, license: '' } }));
 });
