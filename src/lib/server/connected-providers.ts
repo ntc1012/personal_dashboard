@@ -9,13 +9,30 @@ import { dateKey } from '../domain';
 type Json = Record<string, any>;
 // All destinations are fixed provider APIs; redirects never forward credentials.
 async function providerApi(url: string, token: string, init?: RequestInit): Promise<Json> {
-  const response = await fetch(url, {
-    ...init,
-    cache: 'no-store',
-    redirect: 'error',
-    signal: init?.signal || AbortSignal.timeout(8000),
-    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', ...init?.headers },
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...init,
+      cache: 'no-store',
+      redirect: 'error',
+      signal: init?.signal || AbortSignal.timeout(8000),
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', ...init?.headers },
+    });
+  } catch (e) {
+    const cause =
+      e instanceof Error && e.cause && typeof e.cause === 'object' && 'code' in e.cause
+        ? String(e.cause.code)
+        : '';
+    console.error('Provider request failed', {
+      host: new URL(url).hostname,
+      kind:
+        e instanceof Error && /invalid.*header|header.*invalid/i.test(e.message)
+          ? 'invalid-header'
+          : 'network',
+      code: /^[A-Z0-9_]{1,40}$/.test(cause) ? cause : 'unknown',
+    });
+    throw new Error('Nguồn dữ liệu chưa kết nối được; kiểm tra cấu hình kết nối.');
+  }
   if (!response.ok)
     throw new Error(
       response.status === 401 || response.status === 403
