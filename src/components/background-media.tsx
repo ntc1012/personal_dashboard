@@ -11,6 +11,7 @@ import {
   MoonStar,
 } from 'lucide-react';
 import {
+  backgroundMedia,
   backgroundPeriod,
   mediaPreferences,
   mediaPreferencesKey,
@@ -24,21 +25,13 @@ const greetings = {
   morning: 'CHÀO BUỔI SÁNG',
   noon: 'MỘT CHÚT NGHỈ TRƯA',
   afternoon: 'CHÀO BUỔI CHIỀU',
-  night: 'CHÀO BUỔI TỐI',
+  night: 'COLOR YOUR NIGHT',
 };
 export default function BackgroundMedia() {
   const motion = useDashboardMotion();
-  const [localVideo, setLocalVideo] = useState('');
-  const [localAudio, setLocalAudio] = useState('');
-  const localUrls = useRef({ video: '', audio: '' });
-  function selectFile(kind: 'video' | 'audio', file?: File) {
-    if (!file) return;
-    if (localUrls.current[kind]) URL.revokeObjectURL(localUrls.current[kind]);
-    const url = URL.createObjectURL(file);
-    localUrls.current[kind] = url;
-    if (kind === 'video') { setVideoReady(false); setLocalVideo(url); }
-    else { stopMusic(); setLocalAudio(url); setMessage('Đã chọn nhạc. Nhấn nút nhạc để phát.'); }
-  }
+  const [welcomeFailed, setWelcomeFailed] = useState(false);
+  const [sunsetReady, setSunsetReady] = useState(false);
+  const [nightStillReady, setNightStillReady] = useState(false);
   const video = useRef<HTMLVideoElement>(null),
     audio = useRef<HTMLAudioElement>(null),
     gate = useRef<HTMLDialogElement>(null);
@@ -67,7 +60,7 @@ export default function BackgroundMedia() {
   }
   function startMusic() {
     const element = audio.current;
-    if (!element || !localUrls.current.audio) { setMessage('Hãy chọn tệp nhạc trên thiết bị.'); return; }
+    if (!element) return;
     const node: HTMLAudioElement = element;
     stopFade();
     const request = ++playRequest.current;
@@ -169,7 +162,6 @@ export default function BackgroundMedia() {
       picture = video.current;
     return () => {
       mounted.current = false;
-      Object.values(localUrls.current).forEach((url) => { if (url) URL.revokeObjectURL(url); });
       ++playRequest.current;
       cancelAnimationFrame(fade.current);
       sound?.pause();
@@ -183,12 +175,14 @@ export default function BackgroundMedia() {
   }, []);
   useEffect(() => {
     document.body.dataset.background = activeBackground;
-    document.body.dataset.mediaReady = 'true';
+    document.body.dataset.mediaReady = String(
+      prefs.background === 'sunset' ? sunsetReady : videoReady || nightStillReady,
+    );
     return () => {
       delete document.body.dataset.mediaReady;
       delete document.body.dataset.background;
     };
-  }, [videoReady, activeBackground]);
+  }, [videoReady, nightStillReady, sunsetReady, activeBackground]);
   useEffect(() => {
     if (!entered) return;
     function update() {
@@ -196,7 +190,7 @@ export default function BackgroundMedia() {
       if (!node) return;
       if (prefsRef.current.background !== 'night' || !prefsRef.current.motion || document.hidden)
         node.pause();
-      else if (localUrls.current.video)
+      else
         void node.play().catch(() => {
           if (mounted.current) setMessage('Nền đang tạm dừng. Có thể bật lại bằng nút nền động.');
         });
@@ -204,7 +198,7 @@ export default function BackgroundMedia() {
     update();
     document.addEventListener('visibilitychange', update);
     return () => document.removeEventListener('visibilitychange', update);
-  }, [entered, prefs.motion, prefs.background, localVideo]);
+  }, [entered, prefs.motion, prefs.background]);
   useEffect(() => {
     if (!entered) return;
     function key(event: KeyboardEvent) {
@@ -238,12 +232,37 @@ export default function BackgroundMedia() {
         data-background={activeBackground}
         aria-hidden="true"
       >
+        {entered && prefs.background === 'night' && (
+          <img
+            className="background-night-still"
+            src={backgroundMedia.nightStill}
+            alt=""
+            width="1920"
+            height="1080"
+            onLoad={() => setNightStillReady(true)}
+            onError={() => setNightStillReady(false)}
+          />
+        )}
+        {entered && prefs.background === 'sunset' && (
+          <img
+            className={sunsetReady ? 'background-sunset ready' : 'background-sunset'}
+            src={backgroundMedia.sunset}
+            alt=""
+            width="2560"
+            height="1440"
+            onLoad={() => setSunsetReady(true)}
+            onError={() => {
+              setSunsetReady(false);
+              setMessage('Không tải được ảnh hoàng hôn; đang dùng nền màu dự phòng.');
+            }}
+          />
+        )}
         <video
           ref={video}
           className={videoReady ? 'background-video ready' : 'background-video'}
           src={
             entered && prefs.background === 'night' && (prefs.motion || videoReady)
-              ? localVideo || undefined
+              ? backgroundMedia.video
               : undefined
           }
           muted
@@ -261,7 +280,7 @@ export default function BackgroundMedia() {
       </div>
       <audio
         ref={audio}
-        src={localAudio || undefined}
+        src={backgroundMedia.audio}
         loop
         preload="none"
         onPlaying={() => setPlaying(true)}
@@ -281,6 +300,22 @@ export default function BackgroundMedia() {
           enter(false);
         }}
       >
+        {!entered && (
+          <div className="welcome-art" aria-hidden="true">
+            <img
+              src={
+                motion.reduced || welcomeFailed
+                  ? backgroundMedia.welcomeStill
+                  : backgroundMedia.welcomeGif
+              }
+              alt=""
+              width="682"
+              height="384"
+              onError={() => setWelcomeFailed(true)}
+            />
+            <div className="welcome-art-shade" />
+          </div>
+        )}
         <div className="media-entrance-copy">
           <span>J.A.R.V.I.S. / PERSONAL SYSTEM</span>
           <h2 id="media-welcome">{greetings[period]}</h2>
@@ -304,21 +339,10 @@ export default function BackgroundMedia() {
               Chỉnh chuyển động
             </button>
           </div>
-          <div className="local-media-pickers">
-            <label>Chọn video nền <input type="file" accept="video/*" onChange={(e) => selectFile('video', e.target.files?.[0])} /></label>
-            <label>Chọn nhạc <input type="file" accept="audio/*" onChange={(e) => selectFile('audio', e.target.files?.[0])} /></label>
-          </div>
-          <small>
-            Tệp chỉ dùng trong phiên này · âm lượng khởi đầu thấp
-            <br />
-            M: bật/tắt nhạc · B: bật/tắt nền động
-          </small>
         </div>
       </dialog>
       {entered && (
         <div className="media-controls" role="group" aria-label="Nhạc và video nền">
-          <label className="local-media-control" title="Chọn video nền">Video<input type="file" accept="video/*" onChange={(e) => selectFile('video', e.target.files?.[0])} /></label>
-          <label className="local-media-control" title="Chọn nhạc">Nhạc<input type="file" accept="audio/*" onChange={(e) => selectFile('audio', e.target.files?.[0])} /></label>
           <button
             type="button"
             onClick={toggleMusic}
@@ -382,8 +406,8 @@ export default function BackgroundMedia() {
             className="media-now-playing"
             aria-label={
               playing
-                ? 'Đang phát nhạc trên thiết bị'
-                : 'Đã tạm dừng nhạc trên thiết bị'
+                ? 'Đang phát ' + backgroundMedia.title
+                : 'Đã tạm dừng ' + backgroundMedia.title
             }
           >
             <span
@@ -391,10 +415,10 @@ export default function BackgroundMedia() {
               style={{ animationPlayState: playing ? 'running' : 'paused' }}
               aria-hidden="true"
             >
-              <span>♫</span>
+              <img src={backgroundMedia.disc} alt="" width="48" height="48" />
             </span>
-            <span className="media-track" title="Nhạc trên thiết bị">
-              Nhạc trên thiết bị
+            <span className="media-track" title={backgroundMedia.title}>
+              {backgroundMedia.title}
             </span>
           </div>
           <button
