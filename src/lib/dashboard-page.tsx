@@ -38,7 +38,6 @@ export const dashboardSections = [
   'configs',
   'chat',
   'settings',
-  'study',
   'gym',
   'ai-usage',
   'vault',

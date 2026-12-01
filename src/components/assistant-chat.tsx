@@ -33,7 +33,7 @@ export default function AssistantChat({
         id: 'intro',
         role: 'assistant',
         reply: {
-          text: 'Mình có thể tra cứu dữ liệu dashboard, ghi học, buổi tập và thêm task theo yêu cầu. Thao tác có ảnh hưởng cần bạn xem thẻ xác nhận trước.',
+          text: 'Mình có thể tra cứu dữ liệu dashboard, ghi buổi tập và thêm task theo yêu cầu. Thao tác có ảnh hưởng cần bạn xem thẻ xác nhận trước.',
           mode: 'local',
         },
       },
@@ -71,7 +71,7 @@ export default function AssistantChat({
         const plan = localToolPlan(text);
         if (!plan)
           reply = {
-            text: 'Chế độ cục bộ hỗ trợ hỏi dữ liệu và lệnh “Thêm task: …”, “Ghi 20 phút học tiếng Anh”, “Ghi buổi tập bench 20kg 3x8”. Cấu hình LLM để hiểu yêu cầu linh hoạt hơn.',
+            text: 'Chế độ cục bộ hỗ trợ hỏi dữ liệu và lệnh “Thêm task: …”, “Ghi buổi tập bench 20kg 3x8”. Cấu hình LLM để hiểu yêu cầu linh hoạt hơn.',
             mode: 'local',
           };
         else if (agentPolicy(plan.tool).tier === 1)

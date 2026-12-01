@@ -10,7 +10,7 @@ import { connectedOverview } from '@/lib/integration-model';
 
 type Entry = { id: Section; label: string; description: string };
 const chapters: { label: string; items: Section[] }[] = [
-  { label: 'Không gian', items: ['home', 'projects', 'study', 'gym', 'vault', 'chat', 'settings'] },
+  { label: 'Không gian', items: ['home', 'projects', 'gym', 'vault', 'chat', 'settings'] },
 ];
 function previewFor(section: Section, snapshot: Snapshot) {
   const s = visible(snapshot),

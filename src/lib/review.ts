@@ -23,14 +23,12 @@ export function buildWeeklyReview(snapshot: Snapshot, start = weekStart(), today
       ai_cost_usd: cost,
       incidents,
     },
-    summary: `Tuần ${start} – ${addDays(end, -1)}: hoàn thành ${done} công việc, ${minutes} phút học, ${workouts} buổi tập. Chi phí AI $${cost.toFixed(4)}; ${incidents} sự cố website. ${pending} công việc đến hạn còn mở.`,
+    summary: `Tuần ${start} – ${addDays(end, -1)}: hoàn thành ${done} công việc, ${workouts} buổi tập. Chi phí AI $${cost.toFixed(4)}; ${incidents} sự cố website. ${pending} công việc đến hạn còn mở.`,
     suggestions: [
       pending
         ? `Chọn tối đa 3 việc trong ${pending} việc đang mở để ưu tiên đầu tuần.`
         : 'Chọn một mục tiêu cụ thể cho tuần tới.',
-      minutes
-        ? 'Giữ khung giờ học ngắn mà bạn dễ duy trì.'
-        : 'Chọn một khoảng thời gian ngắn để bắt đầu học đều.',
+      'Nhìn lại một việc có ý nghĩa đã hoàn thành trong tuần.',
       incidents
         ? 'Xem lại nguyên nhân các sự cố và thời điểm kiểm tra gần nhất.'
         : cost

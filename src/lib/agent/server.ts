@@ -268,7 +268,7 @@ export async function runAgent(
     }
     await audit(db, 'local_lookup', 1, 'read');
     return {
-      text: 'Bạn có thể hỏi về task, dự án, học, gym, chi phí AI, website, tin tức hoặc review tuần. Lệnh nhanh: “Thêm task: …”, “Ghi 20 phút học tiếng Anh”, “Ghi buổi tập bench 20kg 3x8”. Hội thoại tự do cần cấu hình LLM.',
+      text: 'Bạn có thể hỏi về task, dự án, gym, chi phí AI, website, tin tức hoặc review tuần. Lệnh nhanh: “Thêm task: …”, “Ghi buổi tập bench 20kg 3x8”. Hội thoại tự do cần cấu hình LLM.',
       mode: 'local',
     };
   }

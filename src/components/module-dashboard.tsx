@@ -965,7 +965,7 @@ export default function ModuleDashboard({
                 <h3>Nhìn lại để bước tiếp.</h3>
                 <p className="pre-wrap">{r.summary}</p>
                 <div className="review-metrics">
-                  {Object.entries(r.metrics).map(([key, value]) => (
+                  {Object.entries(r.metrics).filter(([key]) => key !== 'study_minutes').map(([key, value]) => (
                     <span key={key}>
                       {key.replaceAll('_', ' ')}
                       <strong>{Number(value).toFixed(key.includes('cost') ? 4 : 0)}</strong>

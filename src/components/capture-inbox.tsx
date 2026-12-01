@@ -42,14 +42,12 @@ export default function CaptureInbox({
   onTask,
   onItems,
   projects,
-  onStudy,
 }: {
   owner: string;
   mode: 'cloud' | 'demo';
   onTask: (m: Mutation) => Promise<boolean>;
   onItems: (items: Capture[]) => void;
   projects: Project[];
-  onStudy: () => void;
 }) {
   const [open, setOpen] = useState(false),
     [text, setText] = useState(''),
@@ -536,22 +534,6 @@ export default function CaptureInbox({
                     </button>
                     <button type="button" onClick={() => void convert(item)}>
                       Tạo việc
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void (async () => {
-                          if (
-                            item.tags.includes('Học') ||
-                            (await updateDetails(item, { tags: [...item.tags, 'Học'] }))
-                          ) {
-                            setOpen(false);
-                            onStudy();
-                          }
-                        })()
-                      }
-                    >
-                      Đưa vào Học
                     </button>
                     <button type="button" onClick={() => void changeStatus(item, 'archived')}>
                       Lưu trữ

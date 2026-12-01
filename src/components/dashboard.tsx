@@ -3,7 +3,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { backgroundPeriod } from '@/lib/background-media';
 import {
   Activity,
-  BookOpen,
   Dumbbell,
   ChartNoAxesCombined,
   Newspaper,
@@ -73,7 +72,6 @@ const navigation = [
   { id: 'home', label: 'Hôm nay', icon: LayoutDashboard },
   { id: 'projects', label: 'Dự án', icon: FolderKanban },
   { id: 'tasks', label: 'Công việc', icon: CheckSquare },
-  { id: 'study', label: 'Học', icon: BookOpen },
   { id: 'gym', label: 'Rèn luyện', icon: Dumbbell },
   { id: 'ai-usage', label: 'Chi phí AI', icon: ChartNoAxesCombined },
   { id: 'configs', label: 'Sổ cấu hình', icon: Code2 },
@@ -87,7 +85,6 @@ const navigation = [
 const primarySections: Section[] = [
   'home',
   'projects',
-  'study',
   'gym',
   'vault',
   'chat',
@@ -1366,24 +1363,6 @@ export default function Dashboard({
               </section>
             </div>
           )}
-          {section === 'study' &&
-            captures.some((item) => item.status !== 'archived' && item.tags.includes('Học')) && (
-              <section className="panel today-attention">
-                <h2>Đã đưa vào Học</h2>
-                {captures
-                  .filter((item) => item.status !== 'archived' && item.tags.includes('Học'))
-                  .map((item) => (
-                    <div className="today-attention-row" key={item.id}>
-                      <span>{item.title}</span>
-                      <button
-                        onClick={() => window.dispatchEvent(new Event('jarvis:open-captures'))}
-                      >
-                        Mở hộp thu
-                      </button>
-                    </div>
-                  ))}
-              </section>
-            )}
           {section === 'review' &&
             captures.some(
               (item) =>
@@ -1409,7 +1388,7 @@ export default function Dashboard({
                 </button>
               </section>
             )}
-          {['study', 'gym', 'ai-usage', 'vault', 'monitor', 'news', 'review', 'settings'].includes(
+          {['gym', 'ai-usage', 'vault', 'monitor', 'news', 'review', 'settings'].includes(
             section,
           ) && (
             <ModuleDashboard
@@ -1514,7 +1493,6 @@ export default function Dashboard({
           onTask={save}
           onItems={setCaptures}
           projects={data.projects}
-          onStudy={() => go('study')}
         />
       )}
       <div className="assistant-dock">

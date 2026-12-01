@@ -97,16 +97,12 @@ export function CallingCard({ message, onClose }: { message: string; onClose: ()
 }
 export function SocialStats({ snapshot }: { snapshot: Snapshot }) {
   const s = visible(snapshot),
-    knowledge =
-      Math.floor(s.study_logs.reduce((a, l) => a + l.minutes, 0) / 10) +
-      s.vocab_cards.reduce((a, c) => a + c.repetitions, 0),
     guts = s.workouts.length * 5,
     proficiency = s.tasks.filter((t) => t.status === 'done').length * 3;
   return (
     <section className="social-stats" aria-label="Điểm hoạt động">
       <span>NHỊP TIẾN BỘ</span>
       {[
-        ['Knowledge', knowledge],
         ['Guts', guts],
         ['Proficiency', proficiency],
       ].map(([label, n]) => (
@@ -149,7 +145,6 @@ export function CommandPalette({
     ['home', 'Tổng quan'],
     ['projects', 'Dự án'],
     ['tasks', 'Công việc'],
-    ['study', 'Học ngoại ngữ'],
     ['gym', 'Gym'],
     ['ai-usage', 'Chi phí AI'],
     ['configs', 'Sổ cấu hình'],
@@ -174,11 +169,6 @@ export function CommandPalette({
       })),
     ...s.projects.map((p) => ({ label: p.name, kind: 'Dự án', run: () => navigate('projects') })),
     ...s.tasks.map((t) => ({ label: t.title, kind: 'Công việc', run: () => navigate('tasks') })),
-    ...s.vocab_cards.map((c) => ({
-      label: `${c.front} · ${c.back}`,
-      kind: 'Từ vựng',
-      run: () => navigate('study'),
-    })),
     ...s.tasks
       .filter((t) => t.notes)
       .map((t) => ({
@@ -193,9 +183,6 @@ export function CommandPalette({
         kind: 'Ghi chú dự án',
         run: () => navigate('projects'),
       })),
-    ...s.study_logs
-      .filter((l) => l.notes)
-      .map((l) => ({ label: l.notes, kind: 'Ghi chú học tập', run: () => navigate('study') })),
     ...s.project_configs.map((c) => ({
       label: c.title,
       kind: 'Cấu hình',
@@ -207,7 +194,7 @@ export function CommandPalette({
   return (
     <Modal title="Lệnh nhanh" onClose={onClose}>
       <label className="command-search">
-        Tìm trang, công việc, dự án, từ vựng và ghi chú
+        Tìm trang, công việc, dự án và ghi chú
         <input
           autoFocus
           value={query}

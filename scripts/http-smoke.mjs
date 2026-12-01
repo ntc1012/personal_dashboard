@@ -38,7 +38,6 @@ const sections = [
   'projects',
   'tasks',
   'configs',
-  'study',
   'gym',
   'ai-usage',
   'vault',
