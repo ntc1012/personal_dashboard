@@ -65,22 +65,34 @@ import LiveUpdates from './live-updates';
 import ConnectedDashboard from './connected-dashboard';
 import { useDashboardMotion } from './dashboard-motion';
 import PersonaMenu from './persona-menu';
+import { connectedOverview } from '@/lib/integration-model';
+import CaptureInbox from './capture-inbox';
+import type { Capture } from '@/lib/capture';
 
 const navigation = [
-  { id: 'home', label: 'Tổng quan', icon: LayoutDashboard },
+  { id: 'home', label: 'Hôm nay', icon: LayoutDashboard },
   { id: 'projects', label: 'Dự án', icon: FolderKanban },
   { id: 'tasks', label: 'Công việc', icon: CheckSquare },
-  { id: 'study', label: 'Ngoại ngữ', icon: BookOpen },
-  { id: 'gym', label: 'Gym', icon: Dumbbell },
+  { id: 'study', label: 'Học', icon: BookOpen },
+  { id: 'gym', label: 'Rèn luyện', icon: Dumbbell },
   { id: 'ai-usage', label: 'Chi phí AI', icon: ChartNoAxesCombined },
   { id: 'configs', label: 'Sổ cấu hình', icon: Code2 },
   { id: 'monitor', label: 'Giám sát web', icon: Activity },
   { id: 'news', label: 'Tin bảo mật', icon: Newspaper },
   { id: 'review', label: 'Review tuần', icon: CalendarDays },
-  { id: 'vault', label: 'Vault', icon: LockKeyhole },
-  { id: 'chat', label: 'J.A.R.V.I.S.', icon: Bot },
+  { id: 'vault', label: 'Kho', icon: LockKeyhole },
+  { id: 'chat', label: 'Trợ lý', icon: Bot },
   { id: 'settings', label: 'Cài đặt', icon: Settings2 },
 ] as const;
+const primarySections: Section[] = [
+  'home',
+  'projects',
+  'study',
+  'gym',
+  'vault',
+  'chat',
+  'settings',
+];
 const groups = { personal: 'Cá nhân', school: 'Học tập', work: 'Công việc' };
 const priorities = { high: 'Cao', medium: 'Vừa', low: 'Thấp' };
 const sectionTitles: Record<Section, string> = {
@@ -146,10 +158,12 @@ function emptyState(title: string, description: string) {
 export default function Dashboard({
   initial,
   mode,
+  ownerId = mode === 'demo' ? 'demo' : '',
   initialSection = 'home',
 }: {
   initial: Snapshot;
   mode: 'demo' | 'cloud';
+  ownerId?: string;
   initialSection?: Section;
 }) {
   const [snapshot, setSnapshot] = useState(initial);
@@ -160,7 +174,7 @@ export default function Dashboard({
   const refreshSequence = useRef(0);
   const demoRef = useRef<DemoState>({ snapshot: initial, events: [] });
   const [section, setSection] = useState<Section>(initialSection);
-  const [menuOpen, setMenuOpen] = useState(initialSection === 'home');
+  const [menuOpen, setMenuOpen] = useState(false);
   const [canResume, setCanResume] = useState(initialSection !== 'home');
   const previousMenu = useRef(initialSection === 'home');
   const [query, setQuery] = useState('');
@@ -184,6 +198,7 @@ export default function Dashboard({
   const [chatSeed, setChatSeed] = useState('');
   const [chatOpen, setChatOpen] = useState(initialSection === 'chat');
   const [commands, setCommands] = useState(false);
+  const [captures, setCaptures] = useState<Capture[]>([]);
   const [celebration, setCelebration] = useState('');
   const [ready, setReady] = useState(mode === 'cloud');
   useEffect(() => {
@@ -266,6 +281,10 @@ export default function Dashboard({
     return () => window.removeEventListener('keydown', back);
   }, [menuOpen, section, mode]);
   const data = visible(snapshot);
+  const attention = connectedOverview(
+    snapshot.integration_connections || [],
+    snapshot.connected_items || [],
+  ).failed;
   const today = dateKey(now || new Date(initial.projects[0]?.created_at || '2026-11-27T00:00:00Z'));
   const period = now ? backgroundPeriod(now) : 'noon';
   useEffect(() => {
@@ -698,32 +717,34 @@ export default function Dashboard({
             ]?.focus();
           }}
         >
-          {navigation.map((n) => (
-            <button
-              key={n.id}
-              title={n.label}
-              className={section === n.id ? 'nav-item selected' : 'nav-item'}
-              onClick={(event) => {
-                const bounds = event.currentTarget.getBoundingClientRect();
-                go(
-                  n.id,
-                  event.detail
-                    ? { x: event.clientX, y: event.clientY }
-                    : { x: bounds.right, y: bounds.top + bounds.height / 2 },
-                );
-              }}
-              aria-current={section === n.id ? 'page' : undefined}
-            >
-              <n.icon size={19} />
-              <span>{n.label}</span>
-              {n.id === 'tasks' && (
-                <span className="nav-count">
-                  {data.tasks.filter((t) => t.status === 'todo').length}
-                </span>
-              )}
-              {n.id === 'chat' && <span className="tiny-tag">BETA</span>}
-            </button>
-          ))}
+          {navigation
+            .filter((n) => primarySections.includes(n.id))
+            .map((n) => (
+              <button
+                key={n.id}
+                title={n.label}
+                className={section === n.id ? 'nav-item selected' : 'nav-item'}
+                onClick={(event) => {
+                  const bounds = event.currentTarget.getBoundingClientRect();
+                  go(
+                    n.id,
+                    event.detail
+                      ? { x: event.clientX, y: event.clientY }
+                      : { x: bounds.right, y: bounds.top + bounds.height / 2 },
+                  );
+                }}
+                aria-current={section === n.id ? 'page' : undefined}
+              >
+                <n.icon size={19} />
+                <span>{n.label}</span>
+                {n.id === 'tasks' && (
+                  <span className="nav-count">
+                    {data.tasks.filter((t) => t.status === 'todo').length}
+                  </span>
+                )}
+                {n.id === 'chat' && <span className="tiny-tag">BETA</span>}
+              </button>
+            ))}
         </nav>
         <div className="sidebar-bottom">
           <div className="focus-note">
@@ -845,8 +866,27 @@ export default function Dashboard({
               Đang lọc theo “{query}” <button onClick={() => setQuery('')}>Xóa tìm kiếm</button>
             </div>
           )}
+          {section === 'home' && (
+            <nav className="today-shortcuts" aria-label="Công việc và tổng kết">
+              <button onClick={() => go('tasks')}>Công việc</button>
+              <button onClick={() => go('review')}>Review tuần</button>
+            </nav>
+          )}
+          {section === 'projects' && (
+            <nav className="today-shortcuts" aria-label="Công cụ dự án">
+              <button onClick={() => go('configs')}>Sổ cấu hình</button>
+              <button onClick={() => go('monitor')}>Giám sát</button>
+              <button onClick={() => go('ai-usage')}>Chi phí AI</button>
+              <button onClick={() => go('news')}>Tin bảo mật</button>
+            </nav>
+          )}
+          {section === 'vault' && (
+            <nav className="today-shortcuts" aria-label="Ghi chú và cấu hình">
+              <button onClick={() => go('configs')}>Ghi chú dự án và cấu hình</button>
+            </nav>
+          )}
           <LiveUpdates enabled={mode === 'cloud'} onRefresh={refresh} />
-          {(['home', 'projects', 'tasks', 'settings'] as string[]).includes(section) && (
+          {(['tasks', 'settings'] as string[]).includes(section) && (
             <ConnectedDashboard
               snapshot={snapshot}
               mode={mode}
@@ -903,6 +943,42 @@ export default function Dashboard({
                   <span className="orbit-label bottom">ONE THING AT A TIME</span>
                   <span className="orbit-cross">+</span>
                 </div>
+              </section>
+              <section className="panel today-attention">
+                <div className="today-attention-header">
+                  <h2>Cần xem</h2>
+                  <button className="button secondary small" onClick={() => go('monitor')}>
+                    Giám sát
+                  </button>
+                </div>
+                {attention.slice(0, 5).map((item) => (
+                  <div className="today-attention-row" key={item.id}>
+                    <span>
+                      {item.title} · {item.status}
+                    </span>
+                    {safeUrl(item.url) && (
+                      <a href={safeUrl(item.url)!} target="_blank" rel="noopener noreferrer">
+                        Mở nguồn
+                      </a>
+                    )}
+                  </div>
+                ))}
+                {data.incidents
+                  .filter((incident) => !incident.resolved_at)
+                  .slice(0, 5)
+                  .map((incident) => (
+                    <div className="today-attention-row" key={incident.id}>
+                      <span>
+                        {data.monitors.find((monitor) => monitor.id === incident.monitor_id)
+                          ?.name || 'Website'}{' '}
+                        · {incident.reason}
+                      </span>
+                      <button onClick={() => go('monitor')}>Xem</button>
+                    </div>
+                  ))}
+                {!attention.length && !data.incidents.some((incident) => !incident.resolved_at) && (
+                  <p>Chưa thấy sự cố cần xem trong dữ liệu đã đồng bộ.</p>
+                )}
               </section>
               <DeadlineSummary snapshot={snapshot} />
               <section className="stats-grid" aria-label="Thống kê">
@@ -1290,6 +1366,49 @@ export default function Dashboard({
               </section>
             </div>
           )}
+          {section === 'study' &&
+            captures.some((item) => item.status !== 'archived' && item.tags.includes('Học')) && (
+              <section className="panel today-attention">
+                <h2>Đã đưa vào Học</h2>
+                {captures
+                  .filter((item) => item.status !== 'archived' && item.tags.includes('Học'))
+                  .map((item) => (
+                    <div className="today-attention-row" key={item.id}>
+                      <span>{item.title}</span>
+                      <button
+                        onClick={() => window.dispatchEvent(new Event('jarvis:open-captures'))}
+                      >
+                        Mở hộp thu
+                      </button>
+                    </div>
+                  ))}
+              </section>
+            )}
+          {section === 'review' &&
+            captures.some(
+              (item) =>
+                item.status === 'inbox' && Date.now() - Date.parse(item.createdAt) >= 7 * 86400000,
+            ) && (
+              <section className="panel today-attention">
+                <h2>Hộp thu cần phân loại</h2>
+                <p>
+                  {
+                    captures.filter(
+                      (item) =>
+                        item.status === 'inbox' &&
+                        Date.now() - Date.parse(item.createdAt) >= 7 * 86400000,
+                    ).length
+                  }{' '}
+                  mục đã chờ từ 7 ngày.
+                </p>
+                <button
+                  className="button secondary"
+                  onClick={() => window.dispatchEvent(new Event('jarvis:open-captures'))}
+                >
+                  Mở hộp thu
+                </button>
+              </section>
+            )}
           {['study', 'gym', 'ai-usage', 'vault', 'monitor', 'news', 'review', 'settings'].includes(
             section,
           ) && (
@@ -1333,6 +1452,7 @@ export default function Dashboard({
       {celebration && <CallingCard message={celebration} onClose={() => setCelebration('')} />}
       {commands && (
         <CommandPalette
+          captures={captures}
           snapshot={snapshot}
           navigate={go}
           createTask={() => setEditor({ entity: 'tasks' })}
@@ -1386,6 +1506,16 @@ export default function Dashboard({
             </button>
           </div>
         </Modal>
+      )}
+      {ownerId && (
+        <CaptureInbox
+          owner={ownerId}
+          mode={mode}
+          onTask={save}
+          onItems={setCaptures}
+          projects={data.projects}
+          onStudy={() => go('study')}
+        />
       )}
       <div className="assistant-dock">
         <button

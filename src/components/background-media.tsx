@@ -29,7 +29,6 @@ const greetings = {
 export default function BackgroundMedia() {
   const motion = useDashboardMotion();
   const [welcomeVisible, setWelcomeVisible] = useState(false);
-  const [welcomeFailed, setWelcomeFailed] = useState(false);
   const [localVideo, setLocalVideo] = useState('');
   const [localAudio, setLocalAudio] = useState('');
   const localUrls = useRef({ video: '', audio: '' });
@@ -310,17 +309,7 @@ export default function BackgroundMedia() {
       >
         {welcomeVisible && !entered && (
           <div className="welcome-art" aria-hidden="true">
-            <img
-              src={
-                motion.reduced || welcomeFailed
-                  ? '/media/welcome-dive-still.png'
-                  : '/media/welcome-dive.gif'
-              }
-              alt=""
-              width="682"
-              height="384"
-              onError={() => setWelcomeFailed(true)}
-            />
+            <div className="welcome-water" />
             <div className="welcome-art-shade" />
           </div>
         )}
@@ -329,11 +318,7 @@ export default function BackgroundMedia() {
           <h2 id="media-welcome">{greetings[period]}</h2>
           <p>Một khoảng riêng, theo nhịp của bạn.</p>
           <div className="media-entry-actions">
-            <button
-              autoFocus
-              className="button primary"
-              onClick={() => enter(false)}
-            >
+            <button autoFocus className="button primary" onClick={() => enter(false)}>
               <Play size={18} />
               Nhấn để vào
             </button>

@@ -14,6 +14,28 @@
   overflow: hidden;
   pointer-events: none;
 }
+.welcome-water {
+  position: absolute;
+  inset: -15%;
+  background:
+    radial-gradient(ellipse at 72% 20%, #75e9ed99, transparent 44%),
+    repeating-radial-gradient(
+      ellipse at 72% 0%,
+      transparent 0 28px,
+      #72d5ef20 30px 34px,
+      transparent 38px 65px
+    ),
+    linear-gradient(160deg, #24789c, #08345d 55%, #06162f);
+  animation: water-drift 12s ease-in-out infinite alternate;
+}
+@keyframes water-drift {
+  from {
+    transform: translate3d(-1%, 0, 0);
+  }
+  to {
+    transform: translate3d(1%, 2%, 0);
+  }
+}
 .welcome-art > img,
 .welcome-art > video {
   width: 100%;
@@ -144,8 +166,19 @@
   margin: 0.9rem 0;
   font-size: 0.9rem;
 }
-.motion-easing { display: flex; align-items: center; justify-content: flex-end; gap: .75rem; font-size: .85rem; }
-.motion-easing select { color: #e6f4ff; background: #102c46; border: 1px solid #4d718c; padding: .35rem; }
+.motion-easing {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+}
+.motion-easing select {
+  color: #e6f4ff;
+  background: #102c46;
+  border: 1px solid #4d718c;
+  padding: 0.35rem;
+}
 .motion-tuner input {
   width: 100%;
   accent-color: #82e1ef;
@@ -225,6 +258,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .welcome-water {
+    animation: none;
+  }
   .record-disc,
   .media-entrance-copy > h2 {
     animation: none;

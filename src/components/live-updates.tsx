@@ -92,11 +92,16 @@ export default function LiveUpdates({
           'projects',
           'job_runs',
           'news_items',
+          'capture_items',
         ])
           channel.on(
             'postgres_changes',
             { event: '*', schema: 'public', table, filter: `user_id=eq.${data.claims.sub}` },
-            schedule,
+            () => {
+              if (table === 'capture_items')
+                window.dispatchEvent(new Event('jarvis:captures-changed'));
+              else schedule();
+            },
           );
         channel.subscribe((status) => {
           if (stopped) return;
@@ -128,7 +133,8 @@ export default function LiveUpdates({
   if (!enabled) return null;
   return (
     <p className="live-status" role="status">
-      {state}{autoState ? ` · ${autoState}` : ''}
+      {state}
+      {autoState ? ` · ${autoState}` : ''}
     </p>
   );
 }

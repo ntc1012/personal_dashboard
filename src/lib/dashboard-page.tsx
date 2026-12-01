@@ -9,8 +9,11 @@ export async function dashboardPage(section: Section) {
   if (!isConfigured())
     return <Setup demoEnabled={process.env.JARVIS_ENABLE_DEMO === 'true' && !process.env.VERCEL} />;
   let needsMfa = false;
+  let ownerId = '';
   try {
-    needsMfa = (await ownerSession()).needsMfa;
+    const session = await ownerSession();
+    needsMfa = session.needsMfa;
+    ownerId = session.userId;
   } catch {
     redirect('/login');
   }
@@ -24,7 +27,9 @@ export async function dashboardPage(section: Section) {
         <a href="/">Thử lại</a>
       </main>
     );
-  return <Dashboard initial={result.value} mode="cloud" initialSection={section} />;
+  return (
+    <Dashboard initial={result.value} mode="cloud" ownerId={ownerId} initialSection={section} />
+  );
 }
 export const dashboardSections = [
   'home',

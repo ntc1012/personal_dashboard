@@ -132,11 +132,13 @@ export function Moon({ date }: { date: Date }) {
 }
 export function CommandPalette({
   snapshot,
+  captures,
   navigate,
   createTask,
   onClose,
 }: {
   snapshot: Snapshot;
+  captures: import('@/lib/capture').Capture[];
   navigate: (s: Section) => void;
   createTask: () => void;
   onClose: () => void;
@@ -161,6 +163,15 @@ export function CommandPalette({
   const entries = [
     ...pages.map(([section, label]) => ({ label, kind: 'Trang', run: () => navigate(section) })),
     { label: 'Thêm công việc mới', kind: 'Tạo', run: createTask },
+    ...captures
+      .filter((item) => item.status !== 'archived')
+      .map((item) => ({
+        label: [item.title, item.author, item.notes, ...item.tags].filter(Boolean).join(' · '),
+        kind: 'Hộp thu',
+        run: () => {
+          window.dispatchEvent(new Event('jarvis:open-captures'));
+        },
+      })),
     ...s.projects.map((p) => ({ label: p.name, kind: 'Dự án', run: () => navigate('projects') })),
     ...s.tasks.map((t) => ({ label: t.title, kind: 'Công việc', run: () => navigate('tasks') })),
     ...s.vocab_cards.map((c) => ({

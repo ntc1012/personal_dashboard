@@ -15,10 +15,10 @@ const text = await demo.text();
 assert.match(text, /BẢN DÙNG THỬ/);
 assert.match(text, /Không gian của bạn/);
 assert.match(text, /J.A.R.V.I.S./);
-assert.match(text, /Menu chính J.A.R.V.I.S./);
-assert.match(text, /hub-navigation/);
-assert.match(text, /hub-preview/);
-assert.match(text, /Hằng ngày/);
+assert.match(text, /persona-shell is-module/);
+assert.match(text, /Hôm nay/);
+assert.match(text, /Cần xem/);
+assert.match(text, /Hộp thu/);
 assert.doesNotMatch(text, /service_role|sb_secret_/);
 const manifest = await (await fetch(base + '/manifest.webmanifest')).json();
 assert.equal(manifest.display, 'standalone');
@@ -89,6 +89,3 @@ console.log('All module routes, protected APIs, Chinese dictionary and offline s
 
 assert.match(text, /Nhấn để vào/);
 assert.match(text, /Chỉnh chuyển động/);
-const welcomeGif = await fetch(base + '/media/welcome-dive.gif');
-assert.equal(welcomeGif.status, 200);
-assert.match(welcomeGif.headers.get('content-type') || '', /image\/gif/);

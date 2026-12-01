@@ -284,9 +284,17 @@ export function localToolPlan(
   const explicitDate = n.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0];
   const logDate =
     explicitDate || (/hom qua/.test(n) ? dateKey(new Date(Date.now() - 86400000)) : dateKey());
-  if (/^(them|tao) (task|cong viec|viec)\s*:/.test(n))
-    return { tool: 'add_task', args: { title: text.slice(text.indexOf(':') + 1).trim() } };
+  if (/^(them|tao) (task|cong viec|viec)(?:\s|:)/.test(n)) {
+    const match = text
+      .trim()
+      .match(
+        /^(?:(?:hãy|vui lòng|giúp tôi|bạn hãy)\s+)?(?:thêm|tạo)\s+(?:task|công việc|việc)\s*(?::\s*|\s+)(.+)$/iu,
+      );
+    if (!match?.[1]?.trim()) return null;
+    return { tool: 'add_task', args: { title: match[1].trim() } };
+  }
   if (/^ghi.*hoc/.test(n)) {
+    if (/\b(mai|ngay mai)\b/.test(n)) return null;
     const minutes = n.match(/(\d+)\s*phut/);
     if (minutes && /tieng anh|english|\ben\b|ielts|toeic|tieng trung|chinese|\bzh\b|hsk/.test(n))
       return {

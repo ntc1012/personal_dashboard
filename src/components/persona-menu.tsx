@@ -10,18 +10,21 @@ import { connectedOverview } from '@/lib/integration-model';
 
 type Entry = { id: Section; label: string; description: string };
 const chapters: { label: string; items: Section[] }[] = [
-  { label: 'Hằng ngày', items: ['home', 'tasks', 'study', 'gym', 'review'] },
-  { label: 'Dự án', items: ['projects', 'configs', 'monitor', 'ai-usage'] },
-  { label: 'Không gian', items: ['news', 'vault', 'chat', 'settings'] },
+  { label: 'Không gian', items: ['home', 'projects', 'study', 'gym', 'vault', 'chat', 'settings'] },
 ];
 function previewFor(section: Section, snapshot: Snapshot) {
   const s = visible(snapshot),
     today = dateKey(),
     buckets = taskBuckets(s.tasks, today);
   const open = s.tasks.filter((t) => t.status !== 'done');
-  const connected = connectedOverview(snapshot.integration_connections || [], snapshot.connected_items || []).active;
-  const externalTasks = connected.filter((item) =>
-    ['task', 'issue', 'pull_request'].includes(item.kind) && !['done', 'closed'].includes(item.status),
+  const connected = connectedOverview(
+    snapshot.integration_connections || [],
+    snapshot.connected_items || [],
+  ).active;
+  const externalTasks = connected.filter(
+    (item) =>
+      ['task', 'issue', 'pull_request'].includes(item.kind) &&
+      !['done', 'closed'].includes(item.status),
   );
   switch (section) {
     case 'home':
@@ -162,7 +165,9 @@ export default function PersonaMenu({
     chapters.findIndex((c) => c.items.includes(selectedSection)),
   );
   const [chapter, setChapter] = useState(initialChapter),
-    [selected, setSelected] = useState<Section>(selectedSection),
+    [selected, setSelected] = useState<Section>(
+      chapters[initialChapter].items.includes(selectedSection) ? selectedSection : 'home',
+    ),
     [opening, setOpening] = useState(false);
   const root = useRef<HTMLElement>(null),
     list = useRef<HTMLElement>(null),
@@ -207,7 +212,13 @@ export default function PersonaMenu({
         { opacity: 1, transform: 'translateX(0)' },
         { opacity: 0, transform: 'translateX(-24px)' },
       ],
-      { duration, easing: getComputedStyle(document.documentElement).getPropertyValue('--ease-exit').trim() || 'ease-in-out', fill: 'forwards' },
+      {
+        duration,
+        easing:
+          getComputedStyle(document.documentElement).getPropertyValue('--ease-exit').trim() ||
+          'ease-in-out',
+        fill: 'forwards',
+      },
     );
     exitAnimation.current = a;
     void a.finished.then(
@@ -369,7 +380,14 @@ export default function PersonaMenu({
                     );
                   }}
                 >
-                  {selected === id && <motion.span aria-hidden="true" className="hub-selection" layoutId="hub-selection" transition={reduced ? { duration: 0 } : { duration: 0.18, ease: 'easeInOut' }} />}
+                  {selected === id && (
+                    <motion.span
+                      aria-hidden="true"
+                      className="hub-selection"
+                      layoutId="hub-selection"
+                      transition={reduced ? { duration: 0 } : { duration: 0.18, ease: 'easeInOut' }}
+                    />
+                  )}
                   <small>{String(i + 1).padStart(2, '0')}</small>
                   <span>{item.label}</span>
                   <ArrowRight size={23} />

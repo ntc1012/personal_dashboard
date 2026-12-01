@@ -9,8 +9,11 @@ export default async function Home() {
   if (!isConfigured())
     return <Setup demoEnabled={process.env.JARVIS_ENABLE_DEMO === 'true' && !process.env.VERCEL} />;
   let needsMfa = false;
+  let ownerId = '';
   try {
-    needsMfa = (await ownerSession()).needsMfa;
+    const session = await ownerSession();
+    needsMfa = session.needsMfa;
+    ownerId = session.userId;
   } catch {
     redirect('/login');
   }
@@ -24,5 +27,5 @@ export default async function Home() {
         <a href="/">Thử lại</a>
       </main>
     );
-  return <Dashboard initial={result.value} mode="cloud" />;
+  return <Dashboard initial={result.value} mode="cloud" ownerId={ownerId} />;
 }
