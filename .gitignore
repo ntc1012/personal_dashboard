@@ -10,3 +10,4 @@ supabase/.temp/
 tmp/
 *.tsbuildinfo
 test-results/
+/public/pose/runtime/

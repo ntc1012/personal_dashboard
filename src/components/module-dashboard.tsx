@@ -28,6 +28,7 @@ import type { Mutation, Snapshot, Section, RecordBase } from '@/lib/types';
 import { triggerJob, connectionStatus } from '@/app/module-actions';
 import ModuleForm from './module-form';
 import WorkoutForm from './workout-form';
+import PoseWorkout from './pose-workout';
 import VaultPanel from './vault-panel';
 import Modal from './modal';
 type Props = {
@@ -123,6 +124,7 @@ export default function ModuleDashboard({
       defaults?: Record<string, unknown>;
     } | null>(null),
     [workout, setWorkout] = useState<{ record?: Workout; copy?: Workout } | null>(null),
+    [poseWorkout, setPoseWorkout] = useState(false),
     [archive, setArchive] = useState<{ entity: ExtraEntity; record: ModuleRecord } | null>(null),
     [language, setLanguage] = useState<'en' | 'zh'>('en'),
     [revealed, setRevealed] = useState(false),
@@ -489,6 +491,13 @@ export default function ModuleDashboard({
             <div className="button-row">
               <button className="button primary" onClick={() => setWorkout({})}>
                 <Plus size={16} /> Ghi buổi tập
+              </button>
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => setPoseWorkout(true)}
+              >
+                Đếm set bằng camera
               </button>
               <button
                 className="button secondary"
@@ -1054,6 +1063,9 @@ export default function ModuleDashboard({
           onSave={onSave}
           onClose={() => setForm(null)}
         />
+      )}
+      {section === 'gym' && poseWorkout && (
+        <PoseWorkout onClose={() => setPoseWorkout(false)} onSave={onSave} />
       )}
       {workout && (
         <WorkoutForm

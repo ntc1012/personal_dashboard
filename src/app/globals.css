@@ -2535,3 +2535,11 @@ pre {
     flex-wrap: wrap;
   }
 }
+.pose-workout video:not([hidden]) {
+  display: block;
+  width: 100%;
+  max-height: 35vh;
+  object-fit: contain;
+  background: #000;
+  border-radius: 0.5rem;
+}
