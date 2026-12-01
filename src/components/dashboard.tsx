@@ -13,11 +13,9 @@ import {
   ArrowLeft,
   Bot,
   Check,
-  CheckCheck,
   CheckSquare,
   ChevronRight,
   Circle,
-  Clock3,
   Code2,
   Download,
   ExternalLink,
@@ -44,7 +42,7 @@ import { demoMutate, demoUndo, labels, type DemoState } from '@/lib/demo';
 import { blankModules } from '@/lib/modules';
 import ModuleDashboard from './module-dashboard';
 import AssistantChat from './assistant-chat';
-import { Greeting, CallingCard, CommandPalette, SocialStats, Moon, playSuccess } from './persona';
+import { Greeting, CallingCard, CommandPalette, Moon, playSuccess } from './persona';
 import type {
   Change,
   Entity,
@@ -59,7 +57,6 @@ import type {
 import Editor from './editor';
 import Modal from './modal';
 import MfaSettings from './mfa-settings';
-import DeadlineSummary from './deadline-summary';
 import LiveUpdates from './live-updates';
 import ConnectedDashboard from './connected-dashboard';
 import { useDashboardMotion } from './dashboard-motion';
@@ -67,6 +64,15 @@ import PersonaMenu from './persona-menu';
 import { connectedOverview } from '@/lib/integration-model';
 import CaptureInbox from './capture-inbox';
 import type { Capture } from '@/lib/capture';
+import CloseDay from './close-day';
+import { addDays } from '@/lib/learning';
+import { calendarForToday, tasksForToday } from '@/lib/today';
+
+const calendarTime = new Intl.DateTimeFormat('vi-VN', {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Bangkok',
+});
 
 const navigation = [
   { id: 'home', label: 'Hôm nay', icon: LayoutDashboard },
@@ -82,14 +88,7 @@ const navigation = [
   { id: 'chat', label: 'Trợ lý', icon: Bot },
   { id: 'settings', label: 'Cài đặt', icon: Settings2 },
 ] as const;
-const primarySections: Section[] = [
-  'home',
-  'projects',
-  'gym',
-  'vault',
-  'chat',
-  'settings',
-];
+const primarySections: Section[] = ['home', 'projects', 'gym', 'vault', 'chat', 'settings'];
 const groups = { personal: 'Cá nhân', school: 'Học tập', work: 'Công việc' };
 const priorities = { high: 'Cao', medium: 'Vừa', low: 'Thấp' };
 const sectionTitles: Record<Section, string> = {
@@ -100,7 +99,7 @@ const sectionTitles: Record<Section, string> = {
   monitor: 'Biết trạng thái, biết thời điểm.',
   news: 'Tin mới, đúng điều cần theo dõi.',
   review: 'Nhìn lại để bước tiếp.',
-  home: 'Không gian của bạn.',
+  home: 'Hôm nay',
   projects: 'Những điều đang xây.',
   tasks: 'Từng việc, từng bước.',
   configs: 'Nhớ một lần. Dùng mãi.',
@@ -192,7 +191,7 @@ export default function Dashboard({
   const [now, setNow] = useState<Date | null>(null);
   const [theme, setTheme] = useState('auto');
   const searchRef = useRef<HTMLInputElement>(null);
-  const [chatSeed, setChatSeed] = useState('');
+  const [closingDay, setClosingDay] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(initialSection === 'chat');
   const [commands, setCommands] = useState(false);
   const [captures, setCaptures] = useState<Capture[]>([]);
@@ -278,11 +277,24 @@ export default function Dashboard({
     return () => window.removeEventListener('keydown', back);
   }, [menuOpen, section, mode]);
   const data = visible(snapshot);
-  const attention = connectedOverview(
+  const overview = connectedOverview(
     snapshot.integration_connections || [],
     snapshot.connected_items || [],
-  ).failed;
+    now?.getTime() ?? 0,
+  );
   const today = dateKey(now || new Date(initial.projects[0]?.created_at || '2026-11-27T00:00:00Z'));
+  const attention = overview.failed;
+  const calendarConnections = overview.connections.filter(
+    (source) => source.enabled && source.provider === 'google_calendar',
+  );
+  const calendarIds = new Set(calendarConnections.map((source) => source.id));
+  const todayEvents = calendarForToday(
+    overview.active.filter((item) => calendarIds.has(item.connection_id)),
+    today,
+    now,
+  );
+  const todayTasks = tasksForToday(data.tasks, today);
+  const openIncidents = data.incidents.filter((incident) => !incident.resolved_at);
   const period = now ? backgroundPeriod(now) : 'noon';
   useEffect(() => {
     document.documentElement.dataset.period = period;
@@ -295,8 +307,6 @@ export default function Dashboard({
     chosenTheme === 'light' ||
     (chosenTheme === 'auto' && (period === 'morning' || period === 'noon'));
   const buckets = taskBuckets(data.tasks, today);
-  const done = data.tasks.filter((t) => t.status === 'done').length;
-  const completion = data.tasks.length ? Math.round((done / data.tasks.length) * 100) : 0;
   const q = query.trim().toLocaleLowerCase('vi');
   const matches = (...fields: (string | null | undefined)[]) =>
     !q || fields.some((x) => x?.toLocaleLowerCase('vi').includes(q));
@@ -432,7 +442,12 @@ export default function Dashboard({
       } else {
         const result = await batchMutate(operations);
         if (!result.ok) throw new Error(result.error);
-        await refresh();
+        try {
+          await refresh();
+        } catch {
+          setNotice({ text: 'Đã lưu. Hãy tải lại trang để thấy các thay đổi.', error: true });
+          return true;
+        }
       }
       setNotice({ text: 'Đã lưu ' + operations.length + ' thay đổi; hoàn tác trong lịch sử.' });
       return true;
@@ -832,7 +847,18 @@ export default function Dashboard({
                     navigation.find((n) => n.id === section)?.label.toLocaleUpperCase('vi')}
               </span>
               <h1>{sectionTitles[section]}</h1>
-              <p>{sectionDescriptions[section]}</p>
+              {section === 'home' ? (
+                now && (
+                  <p>
+                    {new Intl.DateTimeFormat('vi-VN', {
+                      dateStyle: 'full',
+                      timeZone: 'Asia/Bangkok',
+                    }).format(now)}
+                  </p>
+                )
+              ) : (
+                <p>{sectionDescriptions[section]}</p>
+              )}
             </div>
             {['home', 'projects', 'tasks', 'configs'].includes(section) && (
               <button
@@ -894,243 +920,125 @@ export default function Dashboard({
           )}
           {section === 'home' && (
             <>
-              <section className="hero-panel">
-                <div className="hero-copy">
-                  <span className="hero-kicker">
-                    <Sun size={15} />{' '}
-                    {now
-                      ? new Intl.DateTimeFormat('vi-VN', {
-                          weekday: 'long',
-                          day: 'numeric',
-                          month: 'long',
-                          timeZone: 'Asia/Bangkok',
-                        }).format(now)
-                      : 'NGÀY MỚI CỦA BẠN'}
-                  </span>
-                  <h2>
-                    Một ngày mới.
-                    <br />
-                    Một bước tiến mới<span>.</span>
-                  </h2>
-                  <p>
-                    {buckets.today.length
-                      ? `Có ${buckets.today.length} việc đang chờ bạn hôm nay. Bắt đầu từ một việc nhỏ nhé.`
-                      : 'Chọn một việc quan trọng và dành sự tập trung cho nó.'}
-                  </p>
-                  <button
-                    className="button hero-button"
-                    onClick={() => {
-                      go('tasks');
-                      setTaskFilter('today');
-                    }}
-                  >
-                    Xem việc hôm nay <ChevronRight size={17} />
-                  </button>
-                </div>
-                <div className="hero-orbit" aria-hidden="true">
-                  <div className="orbit orbit-one" />
-                  <div className="orbit orbit-two" />
-                  <div className="orbit orbit-three" />
-                  <div className="orbit-core">
-                    <span>FOCUS</span>
-                    <strong>{String(buckets.today.length).padStart(2, '0')}</strong>
-                    <span>VIỆC HÔM NAY</span>
-                  </div>
-                  <span className="orbit-label top">MAKE ROOM FOR WHAT MATTERS</span>
-                  <span className="orbit-label bottom">ONE THING AT A TIME</span>
-                  <span className="orbit-cross">+</span>
-                </div>
-              </section>
-              <section className="panel today-attention">
-                <div className="today-attention-header">
-                  <h2>Cần xem</h2>
-                  <button className="button secondary small" onClick={() => go('monitor')}>
-                    Giám sát
-                  </button>
-                </div>
-                {attention.slice(0, 5).map((item) => (
-                  <div className="today-attention-row" key={item.id}>
-                    <span>
-                      {item.title} · {item.status}
-                    </span>
-                    {safeUrl(item.url) && (
-                      <a href={safeUrl(item.url)!} target="_blank" rel="noopener noreferrer">
-                        Mở nguồn
-                      </a>
-                    )}
-                  </div>
-                ))}
-                {data.incidents
-                  .filter((incident) => !incident.resolved_at)
-                  .slice(0, 5)
-                  .map((incident) => (
-                    <div className="today-attention-row" key={incident.id}>
-                      <span>
-                        {data.monitors.find((monitor) => monitor.id === incident.monitor_id)
-                          ?.name || 'Website'}{' '}
-                        · {incident.reason}
-                      </span>
-                      <button onClick={() => go('monitor')}>Xem</button>
-                    </div>
-                  ))}
-                {!attention.length && !data.incidents.some((incident) => !incident.resolved_at) && (
-                  <p>Chưa thấy sự cố cần xem trong dữ liệu đã đồng bộ.</p>
-                )}
-              </section>
-              <DeadlineSummary snapshot={snapshot} />
-              <section className="stats-grid" aria-label="Thống kê">
-                <button className="stat-card" onClick={() => go('projects')}>
-                  <span className="stat-icon cyan">
-                    <FolderKanban size={19} />
-                  </span>
-                  <div>
-                    <span>Dự án đang làm</span>
-                    <strong>
-                      {String(data.projects.filter((p) => p.status === 'active').length).padStart(
-                        2,
-                        '0',
-                      )}
-                    </strong>
-                  </div>
-                  <small>Đang phát triển</small>
-                </button>
-                <button
-                  className="stat-card"
-                  onClick={() => {
-                    go('tasks');
-                    setTaskFilter('today');
-                  }}
-                >
-                  <span className="stat-icon purple">
-                    <CheckSquare size={19} />
-                  </span>
-                  <div>
-                    <span>Đến hạn hôm nay</span>
-                    <strong>{String(buckets.today.length).padStart(2, '0')}</strong>
-                  </div>
-                  <small>Việc chưa hoàn thành</small>
-                </button>
-                <button
-                  className="stat-card"
-                  onClick={() => {
-                    go('tasks');
-                    setTaskFilter('overdue');
-                  }}
-                >
-                  <span className="stat-icon orange">
-                    <Clock3 size={19} />
-                  </span>
-                  <div>
-                    <span>Cần chú ý</span>
-                    <strong>{String(buckets.overdue.length).padStart(2, '0')}</strong>
-                  </div>
-                  <small>Công việc quá hạn</small>
-                </button>
-                <button
-                  className="stat-card"
-                  onClick={() => {
-                    go('tasks');
-                    setTaskFilter('done');
-                  }}
-                >
-                  <span className="stat-icon green">
-                    <CheckCheck size={19} />
-                  </span>
-                  <div>
-                    <span>Đã hoàn thành</span>
-                    <strong>{String(done).padStart(2, '0')}</strong>
-                  </div>
-                  <small>{completion}% tổng công việc</small>
-                </button>
-              </section>
-              <div className="home-columns">
-                <section className="panel today-panel">
-                  <div className="panel-heading">
+              <div className="home-columns today-brief">
+                <section className="panel today-attention">
+                  <div className="today-attention-header">
                     <h2>
-                      <span className="heading-line" /> Việc cần tập trung{' '}
-                      <span className="count-badge">
-                        {buckets.today.length + buckets.overdue.length}
-                      </span>
+                      Việc cần làm <span className="count-badge">{todayTasks.open.length}</span>
                     </h2>
                     <button className="text-button" onClick={() => go('tasks')}>
                       Tất cả <ChevronRight size={15} />
                     </button>
                   </div>
-                  {[...buckets.overdue, ...buckets.today]
-                    .filter((t) => matches(t.title))
-                    .slice(0, 5)
-                    .map((t) => (
-                      <TaskRow key={t.id} task={t} />
-                    ))}
-                  {![...buckets.overdue, ...buckets.today].filter((t) => matches(t.title)).length &&
-                    emptyState(
-                      'Một khoảng trống để bắt đầu',
-                      'Chưa có việc đến hạn. Thêm công việc và chọn ngày bạn muốn làm.',
-                    )}
-                  <button
-                    className="add-inline"
-                    disabled={!ready}
-                    onClick={() => setEditor({ entity: 'tasks' })}
-                  >
-                    <Plus size={16} /> Thêm một việc cần làm
-                  </button>
-                </section>
-                <section className="assistant-card">
-                  <div className="assistant-card-head">
-                    <span className="assistant-emblem">
-                      <Bot size={25} />
-                    </span>
-                    <span className="tiny-tag">TRỢ LÝ CÁ NHÂN</span>
-                  </div>
-                  <h2>
-                    Mọi thứ đã ở đây.
-                    <br />
-                    Cứ hỏi mình.
-                  </h2>
-                  <p>Tra cứu nhanh những điều trong không gian của bạn.</p>
-                  <button
-                    className="prompt-link"
-                    onClick={() => {
-                      go('chat');
-                      setChatSeed('Hôm nay còn gì?');
-                    }}
-                  >
-                    Hôm nay còn gì? <ChevronRight size={16} />
-                  </button>
-                  <button
-                    className="prompt-link"
-                    onClick={() => {
-                      go('chat');
-                      setChatSeed('Có những dự án nào?');
-                    }}
-                  >
-                    Có những dự án nào? <ChevronRight size={16} />
-                  </button>
-                  <div className="assistant-footnote">
-                    <Circle size={7} fill="currentColor" /> Đọc dữ liệu · Ghi có hoàn tác
-                  </div>
-                </section>
-              </div>
-              <section className="projects-preview">
-                <div className="panel-heading">
-                  <h2>
-                    <span className="heading-line" /> Dự án của bạn
-                  </h2>
-                  <button className="text-button" onClick={() => go('projects')}>
-                    Xem tất cả <ChevronRight size={15} />
-                  </button>
-                </div>
-                <div className="project-grid">
-                  {projects.slice(0, 3).map((p) => (
-                    <ProjectCard key={p.id} project={p} />
+                  {todayTasks.open.slice(0, 5).map((task) => (
+                    <TaskRow key={task.id} task={task} />
                   ))}
-                  {!projects.length &&
-                    emptyState(
-                      'Ý tưởng tiếp theo là gì?',
-                      'Thêm dự án đầu tiên để gom công việc và đường dẫn vào một nơi.',
+                  {!todayTasks.open.length && <p className="hint">Không có việc đến hạn.</p>}
+                </section>
+                {calendarConnections.length > 0 && (
+                  <section className="panel today-attention">
+                    <h2>Lịch hôm nay</h2>
+                    {calendarConnections.some(
+                      (source) => source.stale || source.status === 'error',
+                    ) && (
+                      <p className="hint">Một số lịch chưa cập nhật. Kết quả có thể chưa đầy đủ.</p>
                     )}
-                </div>
+                    {todayEvents.slice(0, 5).map((event) => {
+                      const link = safeUrl(event.url);
+                      return (
+                        <div className="today-attention-row" key={event.id}>
+                          <div>
+                            <small>
+                              {event.all_day
+                                ? 'Cả ngày'
+                                : calendarTime.format(new Date(event.starts_at!))}
+                            </small>
+                            <p>{event.title}</p>
+                          </div>
+                          {link && (
+                            <a href={link} target="_blank" rel="noopener noreferrer">
+                              Mở lịch
+                            </a>
+                          )}
+                        </div>
+                      );
+                    })}
+                    {!todayEvents.length && <p className="hint">Chưa thấy lịch còn lại hôm nay.</p>}
+                  </section>
+                )}
+              </div>
+              <section className="panel today-attention">
+                <h2>Cần xem</h2>
+                {attention.slice(0, 5).map((item) => {
+                  const source = overview.connections.find((row) => row.id === item.connection_id);
+                  const link = safeUrl(item.url);
+                  return (
+                    <div className="today-attention-row" key={item.id}>
+                      <div>
+                        <small>
+                          {item.kind === 'deployment'
+                            ? 'Vercel · Deploy lỗi'
+                            : 'GitHub · Workflow lỗi'}
+                          {source?.stale || source?.status === 'error' ? ' · Dữ liệu cũ' : ''}
+                        </small>
+                        <p>{item.title}</p>
+                      </div>
+                      {link ? (
+                        <a href={link} target="_blank" rel="noopener noreferrer">
+                          Mở nguồn
+                        </a>
+                      ) : (
+                        <button type="button" onClick={() => go('projects')}>
+                          Dự án
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+                {openIncidents.slice(0, 5).map((incident) => (
+                  <div className="today-attention-row" key={incident.id}>
+                    <span>
+                      {data.monitors.find((monitor) => monitor.id === incident.monitor_id)?.name ||
+                        'Website'}{' '}
+                      · {incident.reason}
+                    </span>
+                    <button type="button" onClick={() => go('monitor')}>
+                      Xem giám sát
+                    </button>
+                  </div>
+                ))}
+                {!attention.length && !openIncidents.length && (
+                  <p className="hint">Chưa thấy sự cố trong dữ liệu đã đồng bộ.</p>
+                )}
               </section>
+              <section className="panel today-attention today-attention-header">
+                <div>
+                  <h2>Chốt ngày</h2>
+                  <p className="hint">
+                    {todayTasks.completed.length} việc đã xong hôm nay · {todayTasks.open.length}{' '}
+                    việc đến hạn còn mở
+                  </p>
+                </div>
+                <button
+                  className={period === 'night' ? 'button primary' : 'button secondary'}
+                  type="button"
+                  disabled={!now}
+                  onClick={() => setClosingDay(today)}
+                >
+                  Xem và chốt
+                </button>
+              </section>
+              {closingDay === today && (
+                <CloseDay
+                  key={today}
+                  completed={todayTasks.completed}
+                  open={todayTasks.open}
+                  tomorrow={addDays(today, 1)}
+                  disabled={!ready || busy}
+                  onSave={batchSave}
+                  onClose={() => setClosingDay(null)}
+                />
+              )}
             </>
           )}
           {section === 'projects' && (
@@ -1402,7 +1310,6 @@ export default function Dashboard({
               notify={(text, error) => setNotice({ text, error })}
             />
           )}
-          {section === 'home' && <SocialStats snapshot={snapshot} />}
           <footer className="page-footer">
             <span>
               J.A.R.V.I.S. <span className="footer-divider">/</span> MỘT KHÔNG GIAN. NHIỀU KHẢ NĂNG.
@@ -1506,7 +1413,6 @@ export default function Dashboard({
         </button>
         <div className="assistant-dock-content" hidden={!chatOpen}>
           <AssistantChat
-            initialPrompt={chatSeed}
             snapshot={snapshot}
             mode={mode}
             onBatch={batchSave}
