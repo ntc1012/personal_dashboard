@@ -88,7 +88,7 @@ assert.equal((await fetch(base + '/offline.html')).status, 200);
 console.log('All module routes, protected APIs, Chinese dictionary and offline shell passed.');
 
 assert.match(text, /Nhấn để vào/);
-assert.match(text, /Chọn video nền/);
-assert.match(text, /Chọn nhạc/);
-assert.doesNotMatch(text, /\/media\//);
 assert.match(text, /Chỉnh chuyển động/);
+const welcomeGif = await fetch(base + '/media/welcome-dive.gif');
+assert.equal(welcomeGif.status, 200);
+assert.match(welcomeGif.headers.get('content-type') || '', /image\/gif/);

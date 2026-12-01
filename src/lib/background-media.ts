@@ -1,14 +1,3 @@
-export const backgroundMedia = {
-  welcome: '/media/welcome-makoto-14dd9c7ed0d9.mp4',
-  welcomeGif: '/media/welcome-dive.gif',
-  welcomeStill: '/media/welcome-dive-still.png',
-  disc: '/media/color-your-night-disc.jpg',
-  sunset: '/media/sunset-train-eccc4e895c21.png',
-  video: '/media/color-your-night-55e3ce1e6324.mp4',
-  nightStill: '/media/makoto-night-still.jpg',
-  audio: '/media/color-your-night-3461b3e453d8.mp3',
-  title: 'Color Your Night',
-} as const;
 export type MediaPreferences = {
   music: boolean;
   motion: boolean;
@@ -37,7 +26,7 @@ export function backgroundPeriod(date = new Date()) {
     new Intl.DateTimeFormat('en-GB', {
       hour: '2-digit',
       hourCycle: 'h23',
-      timeZone: 'Asia/Bangkok',
+      timeZone: 'Asia/Ho_Chi_Minh',
     }).format(date),
   );
   return hour >= 5 && hour < 11
