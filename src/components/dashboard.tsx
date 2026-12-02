@@ -582,7 +582,9 @@ export default function Dashboard({
             {project?.name || 'Cá nhân'}
             <span>·</span>
             <span className={overdue ? 'overdue' : ''}>
-              {task.due_date === today ? 'Hôm nay' : shortDate(task.due_date)}
+              {task.due_date === today
+                ? 'Hôm nay'
+                : `${overdue && section === 'home' ? 'Quá hạn · ' : ''}${shortDate(task.due_date)}`}
             </span>
           </span>
         </button>
@@ -673,6 +675,7 @@ export default function Dashboard({
     <div
       className={`app-shell persona-shell ${menuOpen ? 'is-hub' : 'is-module'} ${light ? 'light' : 'dark'}`}
       data-period={period}
+      data-section={section}
     >
       {menuOpen && (
         <PersonaMenu
@@ -836,16 +839,12 @@ export default function Dashboard({
           )}
           <div className="page-heading">
             <div>
-              <span className="eyebrow">
-                {section === 'home'
-                  ? period === 'morning'
-                    ? 'CHÀO BUỔI SÁNG'
-                    : period === 'noon' || period === 'afternoon'
-                      ? 'CHÀO BUỔI CHIỀU'
-                      : 'CHÀO BUỔI TỐI'
-                  : 'J.A.R.V.I.S. / ' +
+              {section !== 'home' && (
+                <span className="eyebrow">
+                  {'J.A.R.V.I.S. / ' +
                     navigation.find((n) => n.id === section)?.label.toLocaleUpperCase('vi')}
-              </span>
+                </span>
+              )}
               <h1>{sectionTitles[section]}</h1>
               {section === 'home' ? (
                 now && (
@@ -888,12 +887,6 @@ export default function Dashboard({
             <div className="search-result-info">
               Đang lọc theo “{query}” <button onClick={() => setQuery('')}>Xóa tìm kiếm</button>
             </div>
-          )}
-          {section === 'home' && (
-            <nav className="today-shortcuts" aria-label="Công việc và tổng kết">
-              <button onClick={() => go('tasks')}>Công việc</button>
-              <button onClick={() => go('review')}>Review tuần</button>
-            </nav>
           )}
           {section === 'projects' && (
             <nav className="today-shortcuts" aria-label="Công cụ dự án">
@@ -941,12 +934,14 @@ export default function Dashboard({
                     {calendarConnections.some(
                       (source) => source.stale || source.status === 'error',
                     ) && (
-                      <p className="hint">Một số lịch chưa cập nhật. Kết quả có thể chưa đầy đủ.</p>
+                      <p className="today-status today-status-warning">
+                        Một số lịch chưa cập nhật. Kết quả có thể chưa đầy đủ.
+                      </p>
                     )}
                     {todayEvents.slice(0, 5).map((event) => {
                       const link = safeUrl(event.url);
                       return (
-                        <div className="today-attention-row" key={event.id}>
+                        <div className="today-attention-row today-calendar-row" key={event.id}>
                           <div>
                             <small>
                               {event.all_day
@@ -975,12 +970,14 @@ export default function Dashboard({
                   return (
                     <div className="today-attention-row" key={item.id}>
                       <div>
-                        <small>
+                        <small className="today-status today-status-error">
                           {item.kind === 'deployment'
                             ? 'Vercel · Deploy lỗi'
                             : 'GitHub · Workflow lỗi'}
-                          {source?.stale || source?.status === 'error' ? ' · Dữ liệu cũ' : ''}
                         </small>
+                        {(source?.stale || source?.status === 'error') && (
+                          <small className="today-status today-status-warning">Dữ liệu cũ</small>
+                        )}
                         <p>{item.title}</p>
                       </div>
                       {link ? (
@@ -997,11 +994,14 @@ export default function Dashboard({
                 })}
                 {openIncidents.slice(0, 5).map((incident) => (
                   <div className="today-attention-row" key={incident.id}>
-                    <span>
-                      {data.monitors.find((monitor) => monitor.id === incident.monitor_id)?.name ||
-                        'Website'}{' '}
-                      · {incident.reason}
-                    </span>
+                    <div>
+                      <small className="today-status today-status-error">Sự cố website</small>
+                      <p>
+                        {data.monitors.find((monitor) => monitor.id === incident.monitor_id)
+                          ?.name || 'Website'}{' '}
+                        · {incident.reason}
+                      </p>
+                    </div>
                     <button type="button" onClick={() => go('monitor')}>
                       Xem giám sát
                     </button>
@@ -1039,6 +1039,10 @@ export default function Dashboard({
                   onClose={() => setClosingDay(null)}
                 />
               )}
+              <nav className="today-shortcuts" aria-label="Công việc và tổng kết">
+                <button onClick={() => go('tasks')}>Công việc</button>
+                <button onClick={() => go('review')}>Review tuần</button>
+              </nav>
             </>
           )}
           {section === 'projects' && (

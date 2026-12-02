@@ -1,0 +1,507 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T02:25:16.763Z",
+  "title": "Design System: J.A.R.V.I.S.",
+  "extensions": {
+    "colorMeta": {
+      "dark-canvas": {
+        "role": "neutral",
+        "displayName": "dark-canvas",
+        "canonical": "#0a1424",
+        "tonalRamp": [
+          "oklch(0.15 0.035 259.5)",
+          "oklch(0.25 0.036 259.5)",
+          "oklch(0.35 0.036 259.5)",
+          "oklch(0.45 0.036 259.5)",
+          "oklch(0.55 0.036 259.5)",
+          "oklch(0.65 0.036 259.5)",
+          "oklch(0.8 0.036 259.5)",
+          "oklch(0.95 0.014 259.5)"
+        ]
+      },
+      "dark-panel": {
+        "role": "neutral",
+        "displayName": "dark-panel",
+        "canonical": "#101e31",
+        "tonalRamp": [
+          "oklch(0.15 0.035 256.4)",
+          "oklch(0.25 0.042 256.4)",
+          "oklch(0.35 0.042 256.4)",
+          "oklch(0.45 0.042 256.4)",
+          "oklch(0.55 0.042 256.4)",
+          "oklch(0.65 0.042 256.4)",
+          "oklch(0.8 0.042 256.4)",
+          "oklch(0.95 0.014 256.4)"
+        ]
+      },
+      "dark-control": {
+        "role": "neutral",
+        "displayName": "dark-control",
+        "canonical": "#122236",
+        "tonalRamp": [
+          "oklch(0.15 0.035 254.7)",
+          "oklch(0.25 0.044 254.7)",
+          "oklch(0.35 0.044 254.7)",
+          "oklch(0.45 0.044 254.7)",
+          "oklch(0.55 0.044 254.7)",
+          "oklch(0.65 0.044 254.7)",
+          "oklch(0.8 0.044 254.7)",
+          "oklch(0.95 0.014 254.7)"
+        ]
+      },
+      "dark-ink": {
+        "role": "neutral",
+        "displayName": "dark-ink",
+        "canonical": "#ebf2fc",
+        "tonalRamp": [
+          "oklch(0.15 0.015 257.2)",
+          "oklch(0.25 0.015 257.2)",
+          "oklch(0.35 0.015 257.2)",
+          "oklch(0.45 0.015 257.2)",
+          "oklch(0.55 0.015 257.2)",
+          "oklch(0.65 0.015 257.2)",
+          "oklch(0.8 0.015 257.2)",
+          "oklch(0.95 0.014 257.2)"
+        ]
+      },
+      "dark-muted": {
+        "role": "neutral",
+        "displayName": "dark-muted",
+        "canonical": "#96a8c0",
+        "tonalRamp": [
+          "oklch(0.15 0.035 255.6)",
+          "oklch(0.25 0.040 255.6)",
+          "oklch(0.35 0.040 255.6)",
+          "oklch(0.45 0.040 255.6)",
+          "oklch(0.55 0.040 255.6)",
+          "oklch(0.65 0.040 255.6)",
+          "oklch(0.8 0.040 255.6)",
+          "oklch(0.95 0.014 255.6)"
+        ]
+      },
+      "dark-line": {
+        "role": "neutral",
+        "displayName": "dark-line",
+        "canonical": "#223249",
+        "tonalRamp": [
+          "oklch(0.15 0.035 257.4)",
+          "oklch(0.25 0.047 257.4)",
+          "oklch(0.35 0.047 257.4)",
+          "oklch(0.45 0.047 257.4)",
+          "oklch(0.55 0.047 257.4)",
+          "oklch(0.65 0.047 257.4)",
+          "oklch(0.8 0.047 257.4)",
+          "oklch(0.95 0.014 257.4)"
+        ]
+      },
+      "dark-accent": {
+        "role": "primary",
+        "displayName": "dark-accent",
+        "canonical": "#76e6ed",
+        "tonalRamp": [
+          "oklch(0.15 0.035 200.8)",
+          "oklch(0.25 0.058 200.8)",
+          "oklch(0.35 0.081 200.8)",
+          "oklch(0.45 0.103 200.8)",
+          "oklch(0.55 0.103 200.8)",
+          "oklch(0.65 0.095 200.8)",
+          "oklch(0.8 0.054 200.8)",
+          "oklch(0.95 0.014 200.8)"
+        ]
+      },
+      "dark-accent-ink": {
+        "role": "neutral",
+        "displayName": "dark-accent-ink",
+        "canonical": "#08252c",
+        "tonalRamp": [
+          "oklch(0.15 0.035 216.7)",
+          "oklch(0.25 0.036 216.7)",
+          "oklch(0.35 0.036 216.7)",
+          "oklch(0.45 0.036 216.7)",
+          "oklch(0.55 0.036 216.7)",
+          "oklch(0.65 0.036 216.7)",
+          "oklch(0.8 0.036 216.7)",
+          "oklch(0.95 0.014 216.7)"
+        ]
+      },
+      "light-canvas": {
+        "role": "neutral",
+        "displayName": "light-canvas",
+        "canonical": "#f2f6fb",
+        "tonalRamp": [
+          "oklch(0.15 0.008 253.9)",
+          "oklch(0.25 0.008 253.9)",
+          "oklch(0.35 0.008 253.9)",
+          "oklch(0.45 0.008 253.9)",
+          "oklch(0.55 0.008 253.9)",
+          "oklch(0.65 0.008 253.9)",
+          "oklch(0.8 0.008 253.9)",
+          "oklch(0.95 0.008 253.9)"
+        ]
+      },
+      "light-panel": {
+        "role": "neutral",
+        "displayName": "light-panel",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(0.15 0.000 89.9)",
+          "oklch(0.25 0.000 89.9)",
+          "oklch(0.35 0.000 89.9)",
+          "oklch(0.45 0.000 89.9)",
+          "oklch(0.55 0.000 89.9)",
+          "oklch(0.65 0.000 89.9)",
+          "oklch(0.8 0.000 89.9)",
+          "oklch(0.95 0.000 89.9)"
+        ]
+      },
+      "light-control": {
+        "role": "neutral",
+        "displayName": "light-control",
+        "canonical": "#f3f7fc",
+        "tonalRamp": [
+          "oklch(0.15 0.008 253.9)",
+          "oklch(0.25 0.008 253.9)",
+          "oklch(0.35 0.008 253.9)",
+          "oklch(0.45 0.008 253.9)",
+          "oklch(0.55 0.008 253.9)",
+          "oklch(0.65 0.008 253.9)",
+          "oklch(0.8 0.008 253.9)",
+          "oklch(0.95 0.008 253.9)"
+        ]
+      },
+      "light-ink": {
+        "role": "neutral",
+        "displayName": "light-ink",
+        "canonical": "#142c49",
+        "tonalRamp": [
+          "oklch(0.15 0.035 254.4)",
+          "oklch(0.25 0.058 254.4)",
+          "oklch(0.35 0.061 254.4)",
+          "oklch(0.45 0.061 254.4)",
+          "oklch(0.55 0.061 254.4)",
+          "oklch(0.65 0.061 254.4)",
+          "oklch(0.8 0.054 254.4)",
+          "oklch(0.95 0.014 254.4)"
+        ]
+      },
+      "light-muted": {
+        "role": "neutral",
+        "displayName": "light-muted",
+        "canonical": "#526782",
+        "tonalRamp": [
+          "oklch(0.15 0.035 254.9)",
+          "oklch(0.25 0.050 254.9)",
+          "oklch(0.35 0.050 254.9)",
+          "oklch(0.45 0.050 254.9)",
+          "oklch(0.55 0.050 254.9)",
+          "oklch(0.65 0.050 254.9)",
+          "oklch(0.8 0.050 254.9)",
+          "oklch(0.95 0.014 254.9)"
+        ]
+      },
+      "light-line": {
+        "role": "neutral",
+        "displayName": "light-line",
+        "canonical": "#dce5ef",
+        "tonalRamp": [
+          "oklch(0.15 0.017 250.8)",
+          "oklch(0.25 0.017 250.8)",
+          "oklch(0.35 0.017 250.8)",
+          "oklch(0.45 0.017 250.8)",
+          "oklch(0.55 0.017 250.8)",
+          "oklch(0.65 0.017 250.8)",
+          "oklch(0.8 0.017 250.8)",
+          "oklch(0.95 0.014 250.8)"
+        ]
+      },
+      "light-accent": {
+        "role": "primary",
+        "displayName": "light-accent",
+        "canonical": "#087b86",
+        "tonalRamp": [
+          "oklch(0.15 0.035 206.0)",
+          "oklch(0.25 0.058 206.0)",
+          "oklch(0.35 0.081 206.0)",
+          "oklch(0.45 0.090 206.0)",
+          "oklch(0.55 0.090 206.0)",
+          "oklch(0.65 0.090 206.0)",
+          "oklch(0.8 0.054 206.0)",
+          "oklch(0.95 0.014 206.0)"
+        ]
+      },
+      "hub-night-accent": {
+        "role": "primary",
+        "displayName": "Xanh đêm · accent",
+        "canonical": "#81e7fa",
+        "tonalRamp": [
+          "oklch(0.15 0.035 211.0)",
+          "oklch(0.25 0.058 211.0)",
+          "oklch(0.35 0.081 211.0)",
+          "oklch(0.45 0.099 211.0)",
+          "oklch(0.55 0.099 211.0)",
+          "oklch(0.65 0.095 211.0)",
+          "oklch(0.8 0.054 211.0)",
+          "oklch(0.95 0.014 211.0)"
+        ]
+      },
+      "hub-night-paper": {
+        "role": "neutral",
+        "displayName": "Xanh đêm · paper",
+        "canonical": "#effaff",
+        "tonalRamp": [
+          "oklch(0.15 0.013 226.6)",
+          "oklch(0.25 0.013 226.6)",
+          "oklch(0.35 0.013 226.6)",
+          "oklch(0.45 0.013 226.6)",
+          "oklch(0.55 0.013 226.6)",
+          "oklch(0.65 0.013 226.6)",
+          "oklch(0.8 0.013 226.6)",
+          "oklch(0.95 0.013 226.6)"
+        ]
+      },
+      "hub-night-ink": {
+        "role": "neutral",
+        "displayName": "Xanh đêm · ink",
+        "canonical": "#082333",
+        "tonalRamp": [
+          "oklch(0.15 0.035 238.5)",
+          "oklch(0.25 0.044 238.5)",
+          "oklch(0.35 0.044 238.5)",
+          "oklch(0.45 0.044 238.5)",
+          "oklch(0.55 0.044 238.5)",
+          "oklch(0.65 0.044 238.5)",
+          "oklch(0.8 0.044 238.5)",
+          "oklch(0.95 0.014 238.5)"
+        ]
+      },
+      "hub-night-mark": {
+        "role": "neutral",
+        "displayName": "Xanh đêm · mark",
+        "canonical": "#ff527d",
+        "tonalRamp": [
+          "oklch(0.15 0.035 9.8)",
+          "oklch(0.25 0.058 9.8)",
+          "oklch(0.35 0.081 9.8)",
+          "oklch(0.45 0.104 9.8)",
+          "oklch(0.55 0.121 9.8)",
+          "oklch(0.65 0.095 9.8)",
+          "oklch(0.8 0.054 9.8)",
+          "oklch(0.95 0.014 9.8)"
+        ]
+      },
+      "hub-sunset-accent": {
+        "role": "primary",
+        "displayName": "Hoàng hôn · accent",
+        "canonical": "#ffc181",
+        "tonalRamp": [
+          "oklch(0.15 0.035 66.4)",
+          "oklch(0.25 0.058 66.4)",
+          "oklch(0.35 0.081 66.4)",
+          "oklch(0.45 0.104 66.4)",
+          "oklch(0.55 0.108 66.4)",
+          "oklch(0.65 0.095 66.4)",
+          "oklch(0.8 0.054 66.4)",
+          "oklch(0.95 0.014 66.4)"
+        ]
+      },
+      "hub-sunset-paper": {
+        "role": "neutral",
+        "displayName": "Hoàng hôn · paper",
+        "canonical": "#fff1dc",
+        "tonalRamp": [
+          "oklch(0.15 0.032 78.2)",
+          "oklch(0.25 0.032 78.2)",
+          "oklch(0.35 0.032 78.2)",
+          "oklch(0.45 0.032 78.2)",
+          "oklch(0.55 0.032 78.2)",
+          "oklch(0.65 0.032 78.2)",
+          "oklch(0.8 0.032 78.2)",
+          "oklch(0.95 0.014 78.2)"
+        ]
+      },
+      "hub-sunset-ink": {
+        "role": "neutral",
+        "displayName": "Hoàng hôn · ink",
+        "canonical": "#452027",
+        "tonalRamp": [
+          "oklch(0.15 0.035 9.2)",
+          "oklch(0.25 0.057 9.2)",
+          "oklch(0.35 0.057 9.2)",
+          "oklch(0.45 0.057 9.2)",
+          "oklch(0.55 0.057 9.2)",
+          "oklch(0.65 0.057 9.2)",
+          "oklch(0.8 0.054 9.2)",
+          "oklch(0.95 0.014 9.2)"
+        ]
+      },
+      "hub-sunset-mark": {
+        "role": "neutral",
+        "displayName": "Hoàng hôn · mark",
+        "canonical": "#dc7650",
+        "tonalRamp": [
+          "oklch(0.15 0.035 40.8)",
+          "oklch(0.25 0.058 40.8)",
+          "oklch(0.35 0.081 40.8)",
+          "oklch(0.45 0.104 40.8)",
+          "oklch(0.55 0.121 40.8)",
+          "oklch(0.65 0.095 40.8)",
+          "oklch(0.8 0.054 40.8)",
+          "oklch(0.95 0.014 40.8)"
+        ]
+      },
+      "form-field": {
+        "role": "neutral",
+        "displayName": "form-field",
+        "canonical": "#0a1729",
+        "tonalRamp": [
+          "oklch(0.15 0.035 256.8)",
+          "oklch(0.25 0.041 256.8)",
+          "oklch(0.35 0.041 256.8)",
+          "oklch(0.45 0.041 256.8)",
+          "oklch(0.55 0.041 256.8)",
+          "oklch(0.65 0.041 256.8)",
+          "oklch(0.8 0.041 256.8)",
+          "oklch(0.95 0.014 256.8)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Tiêu đề",
+        "purpose": "Tiêu đề và mục Hub lớn."
+      },
+      "body": {
+        "displayName": "Nội dung",
+        "purpose": "Nội dung và điều khiển."
+      },
+      "label": {
+        "displayName": "Nhãn",
+        "purpose": "Chỉ số, nhãn ngắn và gợi ý phím ở Hub."
+      }
+    },
+    "shadows": [
+      {
+        "name": "surface",
+        "value": "0 12px 40px #0000001a",
+        "purpose": "Bóng nhẹ trên nền tối."
+      },
+      {
+        "name": "dialog",
+        "value": "0 30px 100px #0007",
+        "purpose": "Tách hộp thoại khỏi nền."
+      }
+    ],
+    "motion": [
+      {
+        "name": "hover",
+        "value": "120ms",
+        "purpose": "Phản hồi hover."
+      },
+      {
+        "name": "filter",
+        "value": "170ms",
+        "purpose": "Đổi trạng thái bộ lọc."
+      },
+      {
+        "name": "enter",
+        "value": "450ms",
+        "purpose": "Nhịp vào màn hình."
+      },
+      {
+        "name": "open",
+        "value": "500ms",
+        "purpose": "Nhịp mở."
+      },
+      {
+        "name": "exit",
+        "value": "300ms",
+        "purpose": "Nhịp thoát."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "hub-stack",
+        "value": "700px"
+      },
+      {
+        "name": "compact-module",
+        "value": "680px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Nút chính",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Thao tác chính.",
+      "html": "<button class=\"ds-primary\">Thêm công việc</button>",
+      "css": ".ds-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:41px;padding:10px 16px;border-radius:5px;font-size:12px;font-weight:650;line-height:1.5;background:#76e6ed;color:#08252c;border:0}.ds-primary:hover{filter:brightness(1.08)}.ds-primary:focus-visible{outline:2px solid #76e6ed;outline-offset:3px}"
+    },
+    {
+      "name": "Nút phụ",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Thao tác phụ.",
+      "html": "<button class=\"ds-secondary\">Xem lịch</button>",
+      "css": ".ds-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:41px;padding:10px 16px;border-radius:5px;font-size:12px;font-weight:650;line-height:1.5;background:#122236;color:#ebf2fc;border:1px solid #223249}.ds-secondary:hover{background:#192d44}.ds-secondary:focus-visible{outline:2px solid #76e6ed;outline-offset:3px}"
+    },
+    {
+      "name": "Ô nhập",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Nhãn trên điều khiển trong hộp thoại.",
+      "html": "<label class=\"ds-label\">Tên công việc<input class=\"ds-field\" placeholder=\"Nhập tiêu đề\"></label>",
+      "css": ".ds-label{display:flex;flex-direction:column;gap:8px;color:#96a8c0;font-size:14px}.ds-field{box-sizing:border-box;background:#0a1729;color:#ebf2fc;border:1px solid #2a3c54;border-radius:5px;padding:11px 12px;font-size:14px}.ds-field:focus-visible{outline:2px solid #76e6ed;outline-offset:3px}"
+    },
+    {
+      "name": "Điều hướng bộ lọc",
+      "kind": "nav",
+      "description": "Trạng thái đang chọn thể hiện qua chữ và nền.",
+      "html": "<nav class=\"ds-nav\"><button class=\"ds-filter ds-active\" aria-current=\"true\">Tất cả</button><button class=\"ds-filter\">Hôm nay</button></nav>",
+      "css": ".ds-nav{display:flex;gap:6px}.ds-filter{background:transparent;border:0;color:#96a8c0;padding:9px 15px;font-size:12px;border-radius:5px}.ds-filter.ds-active{background:#122236;color:#76e6ed;box-shadow:inset 0 0 0 1px #223249}.ds-filter:hover{background:#192d44}.ds-filter:focus-visible{outline:2px solid #76e6ed;outline-offset:3px}"
+    },
+    {
+      "name": "Nhãn ưu tiên",
+      "kind": "chip",
+      "description": "Cam nhạt kèm chữ cho ưu tiên cao.",
+      "html": "<span class=\"ds-priority\">Cao</span>",
+      "css": ".ds-priority{display:inline-block;color:#f4b18e;background:#ed9e7620;border-radius:4px;padding:4px 8px;font-size:9px;white-space:nowrap}"
+    },
+    {
+      "name": "Thẻ dữ liệu",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Bề mặt đặc dùng cho công việc và lịch.",
+      "html": "<section class=\"ds-panel\"><h2 class=\"ds-heading\">Việc cần làm</h2></section>",
+      "css": ".ds-panel{background:#101e31;color:#ebf2fc;border:1px solid #223249;border-radius:8px}.ds-heading{margin:0;padding:21px 23px;font-size:15px;font-weight:600}"
+    },
+    {
+      "name": "Mục Hub đang chọn",
+      "kind": "nav",
+      "refersTo": "hub-selection-night",
+      "description": "Mảng sáng cắt chéo trên Hub Xanh đêm.",
+      "html": "<button class=\"ds-hub\" aria-current=\"page\">Hôm nay</button>",
+      "css": ".ds-hub{border:0;border-bottom:3px solid #ff527d;background:#effaff;color:#082333;padding:.45rem 1.25rem;font:600 2rem 'Barlow Condensed','Segoe UI',sans-serif;text-transform:uppercase;clip-path:polygon(0 0,100% 0,95% 100%,0 100%);transition:transform 120ms}.ds-hub:hover{transform:translateX(.35rem)}.ds-hub:focus-visible{box-shadow:inset 0 0 0 3px #082333}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Bảng điều khiển cá nhân lấy cảm hứng Persona",
+    "overview": "Hub có chất điện ảnh nhờ nền chuyển sắc, bố cục nghiêng và tiêu đề lớn. Các màn hình thao tác dùng thẻ đặc, hàng dữ liệu và điều khiển rõ ràng. Nút chọn và thẻ giữ điểm nhấn kiểu menu game qua kiểu chữ, viền hoặc vạch màu.",
+    "keyCharacteristics": [
+      "Điện ảnh ở Hub, rõ ràng khi thao tác.",
+      "Xanh đêm và Hoàng hôn là hai sắc của Hub.",
+      "Phân lớp nhẹ, bóng rõ ở hộp thoại."
+    ],
+    "rules": [],
+    "dos": [
+      "Do giữ các mảng chéo, tiêu đề cô đọng và chuyển động chọn mục ở Hub.",
+      "Do dùng nền đặc và phân cấp chữ nhất quán cho nội dung cần đọc hoặc nhập.",
+      "Do ghi rõ trạng thái bằng chữ và giữ dấu focus nhìn thấy được."
+    ],
+    "donts": [
+      "Don't đặt văn bản nhỏ trực tiếp trên vùng gradient nhiều biến thiên.",
+      "Don't đưa chuyển cảnh dài vào thao tác lặp lại như đánh dấu xong, đổi bộ lọc hay sửa số lần tập."
+    ]
+  }
+}

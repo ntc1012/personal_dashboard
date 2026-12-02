@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "rule": {
+    "label": "Gập tay trước",
+    "group": "Tay trước",
+    "joint": "elbow",
+    "posture": "any",
+    "startAngle": 150,
+    "endAngle": 75,
+    "source": "Ngưỡng minh họa để thử bộ đếm J.A.R.V.I.S.; chưa hiệu chỉnh bằng camera thật.",
+    "license": ""
+  }
+}

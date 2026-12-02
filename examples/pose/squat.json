@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "rule": {
+    "label": "Squat",
+    "group": "Thân dưới",
+    "joint": "knee",
+    "posture": "any",
+    "startAngle": 155,
+    "endAngle": 110,
+    "source": "Quy tắc có sẵn của J.A.R.V.I.S.",
+    "license": ""
+  }
+}

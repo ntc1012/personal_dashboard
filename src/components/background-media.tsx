@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
   Sunset,
   MoonStar,
+  Music2,
 } from 'lucide-react';
 import {
   backgroundPeriod,
@@ -330,118 +331,125 @@ export default function BackgroundMedia() {
         </div>
       </dialog>
       {entered && (
-        <div className="media-controls" role="group" aria-label="Nhạc và video nền">
-          <label className="local-media-control" title="Chọn video nền">
-            Video
-            <input
-              type="file"
-              accept="video/*"
-              onChange={(e) => selectFile('video', e.target.files?.[0])}
-            />
-          </label>
-          <label className="local-media-control" title="Chọn nhạc">
-            Nhạc
-            <input
-              type="file"
-              accept="audio/*"
-              onChange={(e) => selectFile('audio', e.target.files?.[0])}
-            />
-          </label>
-          <button
-            type="button"
-            onClick={toggleMusic}
-            aria-pressed={playing}
-            aria-label={playing ? 'Tắt nhạc nền (M)' : 'Bật nhạc nền (M)'}
-            title={playing ? 'Tắt nhạc · M' : 'Bật nhạc · M'}
-          >
-            {playing ? <Volume2 size={18} /> : <VolumeX size={18} />}
-          </button>
-          <label className="media-volume">
-            <span className="sr-only">Âm lượng nhạc nền</span>
-            <input
-              type="range"
-              min="0"
-              max="0.5"
-              step="0.01"
-              value={prefs.volume}
-              aria-valuetext={`${Math.round(prefs.volume * 100)} phần trăm`}
-              onChange={(e) => {
-                stopFade();
-                const volume = Number(e.target.value);
-                save({ ...prefsRef.current, volume });
-                if (audio.current) {
-                  try {
-                    audio.current.volume = volume;
-                  } catch {
-                    /* Use device volume. */
-                  }
-                }
-              }}
-            />
-          </label>
-          <span className="media-control-divider" />
-          <button
-            type="button"
-            onClick={toggleMotion}
-            disabled={prefs.background === 'sunset'}
-            aria-pressed={prefs.background === 'night' && prefs.motion}
-            aria-label={
-              prefs.background === 'sunset'
-                ? 'Nền hoàng hôn là ảnh tĩnh'
-                : prefs.motion
-                  ? 'Tạm dừng nền động (B)'
-                  : 'Bật nền động (B)'
-            }
-            title={
-              prefs.background === 'sunset'
-                ? 'Nền hoàng hôn là ảnh tĩnh'
-                : prefs.motion
-                  ? 'Tạm dừng nền · B'
-                  : 'Bật nền · B'
-            }
-          >
-            {prefs.background === 'night' && prefs.motion ? (
-              <Pause size={17} />
-            ) : (
-              <Film size={17} />
-            )}
-          </button>
-          <div
-            className="media-now-playing"
-            aria-label={playing ? 'Đang phát nhạc trên thiết bị' : 'Đã tạm dừng nhạc trên thiết bị'}
-          >
-            <span
-              className="record-disc"
-              style={{ animationPlayState: playing ? 'running' : 'paused' }}
-              aria-hidden="true"
+        <details className="media-dock">
+          <summary>
+            <Music2 size={18} /> Nền
+          </summary>
+          <div className="media-controls" role="group" aria-label="Nhạc và video nền">
+            <label className="local-media-control" title="Chọn video nền">
+              Video
+              <input
+                type="file"
+                accept="video/*"
+                onChange={(e) => selectFile('video', e.target.files?.[0])}
+              />
+            </label>
+            <label className="local-media-control" title="Chọn nhạc">
+              Nhạc
+              <input
+                type="file"
+                accept="audio/*"
+                onChange={(e) => selectFile('audio', e.target.files?.[0])}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={toggleMusic}
+              aria-pressed={playing}
+              aria-label={playing ? 'Tắt nhạc nền (M)' : 'Bật nhạc nền (M)'}
+              title={playing ? 'Tắt nhạc · M' : 'Bật nhạc · M'}
             >
-              <span>♫</span>
-            </span>
-            <span className="media-track" title="Nhạc trên thiết bị">
-              Nhạc trên thiết bị
-            </span>
+              {playing ? <Volume2 size={18} /> : <VolumeX size={18} />}
+            </button>
+            <label className="media-volume">
+              <span className="sr-only">Âm lượng nhạc nền</span>
+              <input
+                type="range"
+                min="0"
+                max="0.5"
+                step="0.01"
+                value={prefs.volume}
+                aria-valuetext={`${Math.round(prefs.volume * 100)} phần trăm`}
+                onChange={(e) => {
+                  stopFade();
+                  const volume = Number(e.target.value);
+                  save({ ...prefsRef.current, volume });
+                  if (audio.current) {
+                    try {
+                      audio.current.volume = volume;
+                    } catch {
+                      /* Use device volume. */
+                    }
+                  }
+                }}
+              />
+            </label>
+            <span className="media-control-divider" />
+            <button
+              type="button"
+              onClick={toggleMotion}
+              disabled={prefs.background === 'sunset'}
+              aria-pressed={prefs.background === 'night' && prefs.motion}
+              aria-label={
+                prefs.background === 'sunset'
+                  ? 'Nền hoàng hôn là ảnh tĩnh'
+                  : prefs.motion
+                    ? 'Tạm dừng nền động (B)'
+                    : 'Bật nền động (B)'
+              }
+              title={
+                prefs.background === 'sunset'
+                  ? 'Nền hoàng hôn là ảnh tĩnh'
+                  : prefs.motion
+                    ? 'Tạm dừng nền · B'
+                    : 'Bật nền · B'
+              }
+            >
+              {prefs.background === 'night' && prefs.motion ? (
+                <Pause size={17} />
+              ) : (
+                <Film size={17} />
+              )}
+            </button>
+            <div
+              className="media-now-playing"
+              aria-label={
+                playing ? 'Đang phát nhạc trên thiết bị' : 'Đã tạm dừng nhạc trên thiết bị'
+              }
+            >
+              <span
+                className="record-disc"
+                style={{ animationPlayState: playing ? 'running' : 'paused' }}
+                aria-hidden="true"
+              >
+                <span>♫</span>
+              </span>
+              <span className="media-track" title="Nhạc trên thiết bị">
+                Nhạc trên thiết bị
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={motion.openPanel}
+              aria-label="Chỉnh chuyển động (T)"
+              title="Chỉnh chuyển động · T"
+            >
+              <SlidersHorizontal size={17} />
+            </button>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={prefs.background === 'sunset'}
+              aria-label="Nền hoàng hôn"
+              title={
+                prefs.background === 'sunset' ? 'Chuyển sang nền đêm' : 'Chuyển sang nền hoàng hôn'
+              }
+              onClick={switchBackground}
+            >
+              {prefs.background === 'sunset' ? <Sunset size={18} /> : <MoonStar size={18} />}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={motion.openPanel}
-            aria-label="Chỉnh chuyển động (T)"
-            title="Chỉnh chuyển động · T"
-          >
-            <SlidersHorizontal size={17} />
-          </button>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={prefs.background === 'sunset'}
-            aria-label="Nền hoàng hôn"
-            title={
-              prefs.background === 'sunset' ? 'Chuyển sang nền đêm' : 'Chuyển sang nền hoàng hôn'
-            }
-            onClick={switchBackground}
-          >
-            {prefs.background === 'sunset' ? <Sunset size={18} /> : <MoonStar size={18} />}
-          </button>
-        </div>
+        </details>
       )}
       {message && (
         <p className="media-message" role="status">
