@@ -9,6 +9,7 @@ import '@fontsource/barlow-condensed/latin-600.css';
 import '@fontsource/barlow-condensed/vietnamese-600.css';
 import '@fontsource/jetbrains-mono/latin-400.css';
 import './modules.css';
+import './market.css';
 import PwaSupport from '@/components/pwa-support';
 import BackgroundMedia from '@/components/background-media';
 import './background-media.css';

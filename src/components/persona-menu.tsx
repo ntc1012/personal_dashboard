@@ -10,7 +10,7 @@ import { connectedOverview } from '@/lib/integration-model';
 
 type Entry = { id: Section; label: string; description: string };
 const chapters: { label: string; items: Section[] }[] = [
-  { label: 'Không gian', items: ['home', 'projects', 'gym', 'vault', 'chat', 'settings'] },
+  { label: 'Không gian', items: ['home', 'projects', 'market', 'gym', 'vault', 'chat', 'settings'] },
 ];
 function previewFor(section: Section, snapshot: Snapshot) {
   const s = visible(snapshot),
@@ -27,6 +27,8 @@ function previewFor(section: Section, snapshot: Snapshot) {
       !['done', 'closed'].includes(item.status),
   );
   switch (section) {
+    case 'market':
+      return {value:'EOD',label:'nghiên cứu thị trường',rows:['Watchlist và biểu đồ','Danh mục mô phỏng','Nhật ký và giả thuyết'],note:'Nguồn và độ mới được ghi trên từng dữ liệu'};
     case 'home':
       return {
         value: buckets.today.length,

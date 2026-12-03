@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { backgroundPeriod } from '@/lib/background-media';
 import {
   Activity,
@@ -65,6 +66,10 @@ import { connectedOverview } from '@/lib/integration-model';
 import CaptureInbox from './capture-inbox';
 import type { Capture } from '@/lib/capture';
 import CloseDay from './close-day';
+const MarketDashboard = dynamic(() => import('./market-dashboard'), {
+  loading: () => <div className="panel module-panel" role="status">Đang tải Thị trường…</div>,
+});
+const MarketAttention = dynamic(() => import('./market-attention'));
 import { addDays } from '@/lib/learning';
 import { calendarForToday, tasksForToday } from '@/lib/today';
 
@@ -75,6 +80,7 @@ const calendarTime = new Intl.DateTimeFormat('vi-VN', {
 });
 
 const navigation = [
+  { id: 'market', label: 'Thị trường', icon: ChartNoAxesCombined },
   { id: 'home', label: 'Hôm nay', icon: LayoutDashboard },
   { id: 'projects', label: 'Dự án', icon: FolderKanban },
   { id: 'tasks', label: 'Công việc', icon: CheckSquare },
@@ -88,10 +94,11 @@ const navigation = [
   { id: 'chat', label: 'Trợ lý', icon: Bot },
   { id: 'settings', label: 'Cài đặt', icon: Settings2 },
 ] as const;
-const primarySections: Section[] = ['home', 'projects', 'gym', 'vault', 'chat', 'settings'];
+const primarySections: Section[] = ['home', 'projects', 'market', 'gym', 'vault', 'chat', 'settings'];
 const groups = { personal: 'Cá nhân', school: 'Học tập', work: 'Công việc' };
 const priorities = { high: 'Cao', medium: 'Vừa', low: 'Thấp' };
 const sectionTitles: Record<Section, string> = {
+  market: 'Thị trường',
   study: 'Mỗi ngày, thêm một chút.',
   gym: 'Ghi lại những buổi vận động.',
   'ai-usage': 'Hiểu chi phí. Giữ giới hạn.',
@@ -107,6 +114,7 @@ const sectionTitles: Record<Section, string> = {
   settings: 'Theo cách của bạn.',
 };
 const sectionDescriptions: Record<Section, string> = {
+  market: 'Dữ liệu cuối ngày, danh mục mô phỏng và nhật ký nghiên cứu.',
   study: 'Tiếng Anh và tiếng Trung: nhật ký, từ vựng và ôn tập ngắt quãng.',
   gym: 'Một nhật ký tập luyện nhanh, theo nhịp của riêng bạn.',
   'ai-usage': 'Chi phí thực ghi, token và ngân sách API.',
@@ -911,6 +919,8 @@ export default function Dashboard({
               notify={(text, error) => setNotice({ text, error })}
             />
           )}
+          {section === 'market' && <MarketDashboard mode={mode} ownerId={ownerId} notify={(text,error)=>setNotice({text,error})} />}
+          {section === 'home' && <MarketAttention mode={mode} onOpen={()=>go('market')} />}
           {section === 'home' && (
             <>
               <div className="home-columns today-brief">

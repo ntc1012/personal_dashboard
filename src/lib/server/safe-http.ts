@@ -49,7 +49,8 @@ export async function safeHttp(
     maxBytes = 2_000_000,
     redirects = 3,
     headersOnly = false,
-  }: { timeout?: number; maxBytes?: number; redirects?: number; headersOnly?: boolean } = {},
+    requestHeaders = {},
+  }: { timeout?: number; maxBytes?: number; redirects?: number; headersOnly?: boolean; requestHeaders?: Record<string,string> } = {},
 ): Promise<SafeResponse> {
   const u = publicUrl(raw),
     host = u.hostname.replace(/^\[|\]$/g, '');
@@ -72,6 +73,7 @@ export async function safeHttp(
           'user-agent': 'JARVIS-Personal-Monitor/1.0',
           accept: 'application/json, application/xml, text/xml, text/html, */*',
           'accept-encoding': 'identity',
+          ...requestHeaders,
         },
         lookup: (_hostname, _opts, callback) => {
           if (_opts.all) callback(null, [target]);
@@ -122,6 +124,8 @@ export async function safeHttp(
     req.end();
   });
   if ([301, 302, 303, 307, 308].includes(result.status) && result.headers.location) {
+    // Provider credentials must never follow a redirect, including same-origin redirects.
+    if (Object.keys(requestHeaders).length) throw new Error('Nguồn có xác thực không được chuyển hướng.');
     if (redirects <= 0) throw new Error('Quá nhiều chuyển hướng.');
     return safeHttp(new URL(result.headers.location, u).href, {
       timeout,

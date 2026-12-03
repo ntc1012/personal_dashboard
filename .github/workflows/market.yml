@@ -1,0 +1,26 @@
+name: Market EOD sync
+on:
+  workflow_dispatch:
+  schedule:
+    # 17:05 and 18:05 Vietnam. Retry goes through the server's global lease.
+    - cron: '5 10,11 * * 1-5'
+permissions:
+  contents: read
+concurrency:
+  group: jarvis-market
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: ${{ vars.JARVIS_MARKET_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Synchronize end-of-day data
+        env:
+          APP_URL: ${{ vars.JARVIS_APP_URL }}
+          CRON_SECRET: ${{ secrets.JARVIS_CRON_SECRET }}
+        shell: bash
+        run: |
+          test -n "$CRON_SECRET"
+          [[ "$APP_URL" == https://* ]]
+          curl --fail --silent --show-error --max-time 70 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/market"

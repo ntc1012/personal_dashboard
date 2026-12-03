@@ -13,6 +13,7 @@ import type {
   IntegrationActivity,
 } from './integration-model';
 export type Section =
+  | 'market'
   | 'home'
   | 'projects'
   | 'tasks'

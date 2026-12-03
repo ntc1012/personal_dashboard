@@ -142,6 +142,7 @@ export function CommandPalette({
   const [query, setQuery] = useState('');
   const s = visible(snapshot);
   const pages: [Section, string][] = [
+    ['market', 'Thị trường'],
     ['home', 'Tổng quan'],
     ['projects', 'Dự án'],
     ['tasks', 'Công việc'],

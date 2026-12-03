@@ -5,9 +5,10 @@ import { loadSnapshot } from '@/app/actions';
 import Dashboard from '@/components/dashboard';
 import Setup from '@/components/setup';
 import type { Section } from './types';
+import { isDemoEnabled } from './demo-access';
 export async function dashboardPage(section: Section) {
   if (!isConfigured())
-    return <Setup demoEnabled={process.env.JARVIS_ENABLE_DEMO === 'true' && !process.env.VERCEL} />;
+    return <Setup demoEnabled={isDemoEnabled()} />;
   let needsMfa = false;
   let ownerId = '';
   try {
@@ -32,6 +33,7 @@ export async function dashboardPage(section: Section) {
   );
 }
 export const dashboardSections = [
+  'market',
   'home',
   'projects',
   'tasks',
